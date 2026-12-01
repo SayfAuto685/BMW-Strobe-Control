@@ -9,6 +9,8 @@
       "description": "Experimental strobe control interface and simulation for BMW iDrive.",
       "author": "SayfAuto685",
       "version": "1.0.0",
+      "icon": "strobe_icon.png",
+      "iconSha256": "6e75805eb0fed1574457f845376d969dc7d82d9be7c68cc852d2704a88a56b5d",
       "artifact": {
         "name": "bmw_strobe_control@1.0.0.tgz",
         "size": 1614022,
@@ -18,10 +20,7 @@
       "build": "unit",
       "optional": true,
       "uninstallable": true,
-      "mguHmi": [
-        "ID7",
-        "ID8"
-      ],
+      "mguHmi": ["ID7", "ID8"],
       "texts": {
         "ru": {
           "title": "BMW Strobe Control",
