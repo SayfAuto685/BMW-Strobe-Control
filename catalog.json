@@ -6,27 +6,25 @@
       "id": "bmw_strobe_control",
       "kind": "app",
       "title": "BMW Strobe Control",
-      "description": "Diagnostic version for BMW iDrive 7.",
+      "description": "RHMI startup diagnostic for BMW ID7",
       "author": "SayfAuto685",
-      "version": "1.0.4",
+      "version": "1.0.5",
       "icon": "strobe_icon.png",
       "iconSha256": "6e75805eb0fed1574457f845376d969dc7d82d9be7c68cc852d2704a88a56b5d",
       "artifact": {
-        "name": "bmw_strobe_control@1.0.4.tgz",
-        "size": 37446,
-        "sha256": "e272ecc1577888594ce252e3e914d4e33c67061e8e16ca33bf259d53d8e14874",
-        "url": "https://github.com/SayfAuto685/BMW-Strobe-Control/releases/download/v1.0.4/bmw_strobe_control@1.0.4.tgz"
+        "name": "bmw_strobe_control@1.0.5.tgz",
+        "size": 37540,
+        "sha256": "12d34a6ed7562efc2707d86b7c5308b7e1c64b912acc4bf80d3334d040627e67",
+        "url": "https://github.com/SayfAuto685/BMW-Strobe-Control/releases/download/v1.0.5/bmw_strobe_control@1.0.5.tgz"
       },
       "build": "unit",
       "optional": true,
       "uninstallable": true,
-      "mguHmi": [
-        "ID7"
-      ],
+      "mguHmi": ["ID7"],
       "texts": {
         "ru": {
           "title": "BMW Strobe Control",
-          "description": "Диагностическая версия для BMW ID7."
+          "description": "Исправление загрузки интерфейса RHMI и EntryPoint"
         }
       }
     }
