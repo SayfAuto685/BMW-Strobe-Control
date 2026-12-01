@@ -13,6 +13,26 @@
       "instances": [
         "HMI_CID"
       ],
+      "de.bmw.infotainment.telematic.oap.PrivateEntryPoint": {
+  "instances": [
+    "${userId}"
+  ],
+  "methods": [
+    "registerEntryPoint",
+    "unregisterEntryPoint",
+    "setSelected",
+    "setAvailability"
+  ]
+},
+"de.bmw.infotainment.telematic.oap.AppBookmarks": {
+  "instances": [
+    "${userId}"
+  ],
+  "methods": [
+    "registerBookmark"
+  ]
+},
+"de.bmw.infotainment.hmi.remote2.RemoteHmiApplication2": "*",
       "attributes": {
         "currentDisplayLanguage": "rs"
       }

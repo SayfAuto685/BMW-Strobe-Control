@@ -1,5 +1,5 @@
 
-// BMW Strobe Control v1.0.1
+// BMW Strobe Control v1.0.3
 // BMW ID7 / ID8
 // Simulation only
 
@@ -22,8 +22,7 @@ const MODES = [
     'Custom'
 ];
 
-// Virtual simulation channels only.
-// No vehicle bus or headlight commands.
+// Virtual simulation patterns only.
 
 const PATTERNS = [
     ['L', 'R'],
@@ -55,41 +54,71 @@ class BMWStrobeApp extends OnlineApp {
         this._ready = false;
         this._closing = false;
         this._entryUuid = null;
+        this._pendingEntryUuid = null;
         this._renderQueue = Promise.resolve();
 
+        logger.info('BMW Strobe Control v1.0.3 created');
+
         this.on('initialized', () => {
+
+            logger.info('Initialized event received');
+
             this._setup().catch((err) => {
                 this._stop();
-                logger.error('Init failed: ' + String(err));
+
+                logger.error(
+                    'Init failed: ' + String(err)
+                );
             });
         });
 
         this.on('shutdown', () => {
+
+            logger.info('Shutdown received');
+
             this._closing = true;
+            this._pendingEntryUuid = null;
             this._stop();
         });
 
         this.on('changeVisibility', (data) => {
+
             if (data && data.visible === false) {
                 this._stop();
             }
         });
 
         this.on('entryPointExecute', (uuid) => {
+
+            logger.info(
+                'EntryPoint event: ' + String(uuid)
+            );
+
             this._openEntry(uuid);
         });
 
         this.on('error', (err) => {
+
             this._stop();
-            logger.error(String(err));
+
+            logger.error(
+                'OnlineApp error: ' + String(err)
+            );
         });
     }
 
     async _setup() {
 
+        logger.info('Starting RHMI setup');
+
         const rhmi = this.rhmiApplication;
 
         if (!rhmi) {
+
+            logger.warn(
+                'RHMI unavailable for current start reason'
+            );
+
             return this.initialized();
         }
 
@@ -107,6 +136,8 @@ class BMWStrobeApp extends OnlineApp {
             throw new Error('Strobe state not found');
         }
 
+        logger.info('Strobe state found');
+
         const names = [
             'strobeStatus',
             'strobeMode',
@@ -116,16 +147,24 @@ class BMWStrobeApp extends OnlineApp {
         ];
 
         names.forEach((name) => {
+
             const component = rhmi.getByName(name);
 
             if (!component) {
-                throw new Error('Missing component: ' + name);
+                throw new Error(
+                    'Missing component: ' + name
+                );
             }
 
             this._components[name] = component;
+
+            logger.info(
+                'Component found: ' + name
+            );
         });
 
         this._bind('strobeMode', () => {
+
             this._modeIndex =
                 (this._modeIndex + 1) % MODES.length;
 
@@ -134,6 +173,7 @@ class BMWStrobeApp extends OnlineApp {
         });
 
         this._bind('strobeInterval', () => {
+
             this._interval =
                 this._interval >= 500
                     ? 200
@@ -152,6 +192,7 @@ class BMWStrobeApp extends OnlineApp {
         });
 
         rhmi.on('userEvent', (ev) => {
+
             if (!ev || ev.eventType !== 'ACTION') {
                 return;
             }
@@ -160,7 +201,10 @@ class BMWStrobeApp extends OnlineApp {
                 this._actionById[Number(ev.sourceId)];
 
             if (entry) {
-                this._press(entry.name, entry.handler);
+                this._press(
+                    entry.name,
+                    entry.handler
+                );
             }
         });
 
@@ -169,6 +213,7 @@ class BMWStrobeApp extends OnlineApp {
         });
 
         this._state.on('visible', (event) => {
+
             const visible = event && (
                 event.visible === true ||
                 event.visible === 1 ||
@@ -183,7 +228,11 @@ class BMWStrobeApp extends OnlineApp {
             }
         });
 
+        logger.info('Updating RHMI resources');
+
         await this._state.updateResources();
+
+        logger.info('RHMI resources updated');
 
         await this._registerEntry();
 
@@ -197,6 +246,10 @@ class BMWStrobeApp extends OnlineApp {
         const reason = (data && data.reason) ||
             this.startReason;
 
+        logger.info(
+            'Start reason: ' + String(reason)
+        );
+
         const foregroundReasons = [
             'ENTRY_POINT',
             'LUM',
@@ -207,12 +260,21 @@ class BMWStrobeApp extends OnlineApp {
         ];
 
         if (foregroundReasons.indexOf(reason) !== -1) {
+
+            logger.info('Registering active application');
+
             this.registerActive();
         }
 
         await this.initialized();
 
+        if (this._closing) {
+            return;
+        }
+
         this._ready = true;
+
+        logger.info('Application initialized');
 
         await this._render();
 
@@ -220,8 +282,18 @@ class BMWStrobeApp extends OnlineApp {
             this.getLastExecutedEntryPointUuid &&
             this.getLastExecutedEntryPointUuid();
 
-        if (lastUuid) {
-            await this._openEntry(lastUuid);
+        const pendingUuid =
+            this._pendingEntryUuid || lastUuid;
+
+        this._pendingEntryUuid = null;
+
+        if (pendingUuid) {
+
+            logger.info(
+                'Processing pending entry point'
+            );
+
+            await this._openEntry(pendingUuid);
         }
 
         logger.info('BMW Strobe Control ready');
@@ -229,8 +301,16 @@ class BMWStrobeApp extends OnlineApp {
 
     async _registerEntry() {
 
-        const entry = this.getEntryPoints().find((ep) => {
-            return ep.getDescription().uuid === ENTRY_UUID;
+        logger.info('Registering entry point');
+
+        const entries = this.getEntryPoints();
+
+        const entry = entries.find((ep) => {
+
+            const description = ep.getDescription();
+
+            return description &&
+                description.uuid === ENTRY_UUID;
         });
 
         if (!entry) {
@@ -239,12 +319,16 @@ class BMWStrobeApp extends OnlineApp {
 
         await entry.init();
 
+        logger.info('Entry point initialized');
+
         await this.rhmiApplication.mapEntryState(
             ENTRY_UUID,
             this._state
         );
 
         this._entryUuid = ENTRY_UUID;
+
+        logger.info('Entry state mapped');
 
         await entry.setAvailability('ENABLED');
 
@@ -253,20 +337,42 @@ class BMWStrobeApp extends OnlineApp {
 
     async _openEntry(uuid) {
 
-        if (
-            this._closing ||
-            !this._ready ||
-            !this.rhmiApplication ||
-            uuid !== this._entryUuid
-        ) {
+        if (this._closing || uuid !== ENTRY_UUID) {
+            return;
+        }
+
+        if (!this._ready || !this.rhmiApplication) {
+
+            this._pendingEntryUuid = uuid;
+
+            logger.info(
+                'Entry point queued until initialization'
+            );
+
             return;
         }
 
         try {
-            await this.rhmiApplication.openEntryState(uuid);
+
+            logger.info(
+                'Opening entry point: ' + uuid
+            );
+
+            await this.rhmiApplication.openEntryState(
+                uuid
+            );
+
             await this._render();
+
+            logger.info(
+                'Entry point opened successfully'
+            );
+
         } catch (err) {
-            logger.warn('Open entry failed: ' + String(err));
+
+            logger.error(
+                'Open entry failed: ' + String(err)
+            );
         }
     }
 
@@ -275,16 +381,22 @@ class BMWStrobeApp extends OnlineApp {
         const component = this._components[name];
 
         try {
+
             const id = Number(component.getId());
 
             if (isFinite(id)) {
+
                 this._actionById[id] = {
                     name: name,
                     handler: handler
                 };
             }
+
         } catch (err) {
-            logger.warn('Component ID unavailable: ' + name);
+
+            logger.warn(
+                'Component ID unavailable: ' + name
+            );
         }
 
         component.on('action', () => {
@@ -310,16 +422,26 @@ class BMWStrobeApp extends OnlineApp {
         this._lastPress[name] = now;
 
         try {
+
             handler();
+
         } catch (err) {
+
             this._stop();
-            logger.error('Action failed: ' + String(err));
+
+            logger.error(
+                'Action failed: ' + String(err)
+            );
         }
     }
 
     _start() {
 
-        if (this._active || this._closing) {
+        if (
+            this._active ||
+            this._closing ||
+            !this._ready
+        ) {
             return;
         }
 
@@ -336,7 +458,9 @@ class BMWStrobeApp extends OnlineApp {
         this._active = false;
 
         if (this._timer !== null) {
+
             clearInterval(this._timer);
+
             this._timer = null;
         }
 
@@ -351,7 +475,9 @@ class BMWStrobeApp extends OnlineApp {
     _restartSimulation() {
 
         if (this._timer !== null) {
+
             clearInterval(this._timer);
+
             this._timer = null;
         }
 
@@ -365,7 +491,9 @@ class BMWStrobeApp extends OnlineApp {
         this._tick();
 
         this._timer = setInterval(() => {
+
             this._tick();
+
         }, this._interval);
     }
 
@@ -382,8 +510,8 @@ class BMWStrobeApp extends OnlineApp {
 
         this._frame++;
 
-        // Virtual state only.
-        // No physical output.
+        // Simulation only.
+        // No physical headlight output.
     }
 
     _set(name, cell, value) {
@@ -395,15 +523,19 @@ class BMWStrobeApp extends OnlineApp {
         }
 
         return Promise.resolve().then(() => {
+
             return component.setValue(
                 0,
                 cell,
                 value,
                 'Text'
             );
+
         }).catch((err) => {
+
             logger.warn(
-                'Render failed: ' + name + ' ' + String(err)
+                'Render failed: ' +
+                name + ' ' + String(err)
             );
         });
     }
@@ -421,6 +553,7 @@ class BMWStrobeApp extends OnlineApp {
                 : 'Text2ndCol';
 
             return Promise.all([
+
                 this._set(
                     'strobeMode',
                     valueCell,
@@ -449,6 +582,11 @@ class BMWStrobeApp extends OnlineApp {
 
 const app = new BMWStrobeApp();
 
+logger.info('Starting BMW Strobe Control');
+
 app.start().catch((err) => {
-    logger.error('Start failed: ' + String(err));
+
+    logger.error(
+        'Start failed: ' + String(err)
+    );
 });
