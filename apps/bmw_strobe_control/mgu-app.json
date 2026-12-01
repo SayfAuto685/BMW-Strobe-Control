@@ -2,7 +2,7 @@
 {
   "schema": 1,
   "id": "bmw_strobe_control",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "tree": "package",
   "modules": [
     "src/app.js"

@@ -10,71 +10,62 @@
           "type": "title",
           "name": "strobeTitle",
           "properties": {
-            "Visible": {"value": 1, "type": "UInt"}
+            "Visible": {
+              "value": 1,
+              "type": "UInt"
+            }
           },
           "rows": [
-            {"Text": {"value": "BMW Strobe Lights", "type": "Text"}}
+            {
+              "Text": {
+                "value": "SID_STROBE_TITLE",
+                "type": "StringId"
+              }
+            }
           ]
         },
         "20": {
           "type": "label",
           "name": "strobeStatus",
           "properties": {
-            "Visible": {"value": 1, "type": "UInt"},
-            "Focusable": {"value": 0, "type": "UInt"}
+            "Visible": {
+              "value": 1,
+              "type": "UInt"
+            },
+            "Focusable": {
+              "value": 0,
+              "type": "UInt"
+            }
           },
           "rows": [
-            {"Text": {"value": "Status: OFF (Demo)", "type": "Text"}}
+            {
+              "Text": {
+                "value": "Diagnostic v1.0.4",
+                "type": "Text"
+              }
+            }
           ]
         },
         "21": {
           "type": "button",
-          "name": "strobeMode",
+          "name": "strobeTest",
           "properties": {
-            "Visible": {"value": 1, "type": "UInt"},
-            "Focusable": {"value": 3, "type": "UInt"}
+            "Visible": {
+              "value": 1,
+              "type": "UInt"
+            },
+            "Focusable": {
+              "value": 3,
+              "type": "UInt"
+            }
           },
           "rows": [
             {
-              "Text1stCol": {"value": "Mode", "type": "Text"},
-              "Text2ndCol": {"value": "Alternating", "type": "Text"}
+              "Text": {
+                "value": "Test button",
+                "type": "Text"
+              }
             }
-          ]
-        },
-        "22": {
-          "type": "button",
-          "name": "strobeInterval",
-          "properties": {
-            "Visible": {"value": 1, "type": "UInt"},
-            "Focusable": {"value": 3, "type": "UInt"}
-          },
-          "rows": [
-            {
-              "Text1stCol": {"value": "Flash interval", "type": "Text"},
-              "Text2ndCol": {"value": "0.2 s", "type": "Text"}
-            }
-          ]
-        },
-        "23": {
-          "type": "button",
-          "name": "strobeStart",
-          "properties": {
-            "Visible": {"value": 1, "type": "UInt"},
-            "Focusable": {"value": 3, "type": "UInt"}
-          },
-          "rows": [
-            {"Text": {"value": "START DEMO", "type": "Text"}}
-          ]
-        },
-        "24": {
-          "type": "button",
-          "name": "strobeStop",
-          "properties": {
-            "Visible": {"value": 1, "type": "UInt"},
-            "Focusable": {"value": 3, "type": "UInt"}
-          },
-          "rows": [
-            {"Text": {"value": "STOP", "type": "Text"}}
           ]
         }
       }
