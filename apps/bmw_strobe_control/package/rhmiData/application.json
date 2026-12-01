@@ -1,0 +1,53 @@
+
+{
+  "schemaVersion": "1.3.0",
+  "application": {
+    "uuid": "e8b5d7a2-9c41-4f36-a821-6d3b907e1254",
+    "type": "OnlineApp",
+    "name": "custom_bmw_strobe",
+    "vendor": "owner",
+    "version": "0.1.0",
+    "defaultLanguage": "ru_RU",
+    "uiDescriptions": [
+      {
+        "applicationFilePath": "./uiDescriptions/ID7/application.xml",
+        "uiDescriptionFilePath": "./uiDescriptions/ID7/uiDescription.json",
+        "hmi": ["ID7"]
+      },
+      {
+        "applicationFilePath": "./uiDescriptions/ID8/application.xml",
+        "uiDescriptionFilePath": "./uiDescriptions/ID8/uiDescription.json",
+        "hmi": ["ID8"]
+      }
+    ],
+    "stringBundleUuid": "a2f714c8-6b93-4d50-8e21-9c47f305b612",
+    "resourceBundleUuid": "b7c319e5-2a64-4f81-9d32-5e608c174a93",
+    "variantGroups": [
+      {
+        "stringsPath": "./variantGroups/Common/texts",
+        "resourcesPath": "./variantGroups/Common/images",
+        "hmi": ["ID7", "ID8"],
+        "brands": ["BMW"]
+      }
+    ],
+    "entryPoints": [
+      {
+        "name": "custom_bmw_strobe",
+        "uuid": "d4a862f1-7c35-4b90-ae16-3f5298c07164",
+        "textId": "SID_STROBE_TITLE",
+        "icon": "strobe_icon.png",
+        "insertionStateId": 20974,
+        "insertionFocusId": 2,
+        "insertionMode": "INSERT_BELOW",
+        "insertionOrder": 0,
+        "insertionPriority": 0,
+        "previewType": "NONE",
+        "bookmarkable": true,
+        "private": null,
+        "appearance": "DEFAULT",
+        "isGroupHeader": false,
+        "insertionGroup": 0
+      }
+    ]
+  }
+}

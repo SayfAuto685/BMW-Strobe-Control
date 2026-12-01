@@ -1,0 +1,12 @@
+
+{
+  "schema": 1,
+  "components": [
+    {
+      "id": "bmw_strobe_control",
+      "kind": "app",
+      "path": "apps/bmw_strobe_control",
+      "build": "unit"
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+
+{
+  "schema": 1,
+  "id": "bmw_strobe_control",
+  "version": "1.0.0",
+  "tree": "package",
+  "modules": [
+    "src/app.js"
+  ],
+  "sdk": [
+    "oap-sdk/src/core/OnlineApp.js",
+    "oap-sdk/src/logging/logging",
+    "oap-sdk/src/someip/someipBuilders"
+  ]
+}

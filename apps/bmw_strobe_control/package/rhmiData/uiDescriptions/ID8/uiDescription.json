@@ -1,0 +1,109 @@
+
+{
+  "schemaVersion": "1.3.0",
+  "containers": {
+    "1": {
+      "type": "state",
+      "name": "ST_OnlineApps_Strobe",
+      "components": {
+        "10": {
+          "type": "title",
+          "name": "strobeTitle",
+          "properties": {
+            "Visible": {"value": 1, "type": "UInt"}
+          },
+          "rows": [
+            {
+              "Text": {"value": "BMW Strobe Lights", "type": "Text"}
+            }
+          ]
+        },
+        "20": {
+          "type": "label",
+          "name": "strobeStatus",
+          "properties": {
+            "Visible": {"value": 1, "type": "UInt"},
+            "Focusable": {"value": 0, "type": "UInt"}
+          },
+          "rows": [
+            {
+              "Text": {"value": "Status: OFF (Demo)", "type": "Text"}
+            }
+          ]
+        },
+        "21": {
+          "type": "button",
+          "name": "strobeMode",
+          "properties": {
+            "Visible": {"value": 1, "type": "UInt"},
+            "Focusable": {"value": 3, "type": "UInt"}
+          },
+          "rows": [
+            {
+              "PrimaryText": {"value": "Mode", "type": "Text"},
+              "FrequencyText": {"value": "Alternating", "type": "Text"},
+              "FrequencyVisible": {"value": true, "type": "Bool"},
+              "IconVisible": {"value": false, "type": "Bool"},
+              "ProgressVisible": {"value": false, "type": "Bool"},
+              "IsPlaying": {"value": false, "type": "Bool"}
+            }
+          ]
+        },
+        "22": {
+          "type": "button",
+          "name": "strobeInterval",
+          "properties": {
+            "Visible": {"value": 1, "type": "UInt"},
+            "Focusable": {"value": 3, "type": "UInt"}
+          },
+          "rows": [
+            {
+              "PrimaryText": {"value": "Flash interval", "type": "Text"},
+              "FrequencyText": {"value": "0.2 s", "type": "Text"},
+              "FrequencyVisible": {"value": true, "type": "Bool"},
+              "IconVisible": {"value": false, "type": "Bool"},
+              "ProgressVisible": {"value": false, "type": "Bool"},
+              "IsPlaying": {"value": false, "type": "Bool"}
+            }
+          ]
+        },
+        "23": {
+          "type": "button",
+          "name": "strobeStart",
+          "properties": {
+            "Visible": {"value": 1, "type": "UInt"},
+            "Focusable": {"value": 3, "type": "UInt"}
+          },
+          "rows": [
+            {
+              "PrimaryText": {"value": "START DEMO", "type": "Text"},
+              "FrequencyText": {"value": "", "type": "Text"},
+              "FrequencyVisible": {"value": false, "type": "Bool"},
+              "IconVisible": {"value": false, "type": "Bool"},
+              "ProgressVisible": {"value": false, "type": "Bool"},
+              "IsPlaying": {"value": false, "type": "Bool"}
+            }
+          ]
+        },
+        "24": {
+          "type": "button",
+          "name": "strobeStop",
+          "properties": {
+            "Visible": {"value": 1, "type": "UInt"},
+            "Focusable": {"value": 3, "type": "UInt"}
+          },
+          "rows": [
+            {
+              "PrimaryText": {"value": "STOP", "type": "Text"},
+              "FrequencyText": {"value": "", "type": "Text"},
+              "FrequencyVisible": {"value": false, "type": "Bool"},
+              "IconVisible": {"value": false, "type": "Bool"},
+              "ProgressVisible": {"value": false, "type": "Bool"},
+              "IsPlaying": {"value": false, "type": "Bool"}
+            }
+          ]
+        }
+      }
+    }
+  }
+}
