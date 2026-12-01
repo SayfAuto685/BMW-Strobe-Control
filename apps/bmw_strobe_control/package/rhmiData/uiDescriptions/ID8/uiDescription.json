@@ -8,7 +8,7 @@
       "components": {
         "10": {
           "type": "title",
-          "name": "strobeTitle",
+          "name": "strobeTitleID8",
           "properties": {
             "Visible": {"value": 1, "type": "UInt"}
           },

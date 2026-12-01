@@ -1,6 +1,6 @@
 {
   "name": "bmw_strobe_control",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "BMW Strobe Lights for ID7 and ID8",
   "private": false,
   "main": "javascript/runner.js",

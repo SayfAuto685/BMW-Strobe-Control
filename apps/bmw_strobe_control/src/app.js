@@ -1,169 +1,91 @@
 
-// BMW Strobe Control v0.1.0
+// BMW Strobe Control v1.0.1
 // BMW ID7 / ID8
-// Simulation core
+// Simulation only
 
 "use strict";
-
-var StrobeControl = (function () {
-
-    // Available modes
-    var modes = [
-        "Alternating",
-        "Double Flash",
-        "Triple Flash",
-        "Rapid Flash",
-        "Wave",
-        "Custom"
-    ];
-
-    // Default settings
-    var modeIndex = 0;
-    var interval = 200;
-    var active = false;
-
-    // Speed limits
-    var minInterval = 200;
-    var maxInterval = 500;
-    var intervalStep = 100;
-
-    // Switch to next mode
-    function nextMode() {
-        modeIndex = (modeIndex + 1) % modes.length;
-        return modes[modeIndex];
-    }
-
-    // Select specific mode
-    function setMode(name) {
-        var index = modes.indexOf(name);
-
-        if (index !== -1) {
-            modeIndex = index;
-        }
-
-        return modes[modeIndex];
-    }
-
-    // Set flash interval
-    function setIntervalMs(value) {
-        value = Number(value);
-
-        if (!isFinite(value)) {
-            return interval;
-        }
-
-        interval = Math.max(
-            minInterval,
-            Math.min(
-                maxInterval,
-                Math.round(value / intervalStep) * intervalStep
-            )
-        );
-
-        return interval;
-    }
-
-    // Switch to next speed
-    function nextSpeed() {
-        return setIntervalMs(
-            interval >= maxInterval
-                ? minInterval
-                : interval + intervalStep
-        );
-    }
-
-    // Increase speed
-    function faster() {
-        return setIntervalMs(interval - intervalStep);
-    }
-
-    // Decrease speed
-    function slower() {
-        return setIntervalMs(interval + intervalStep);
-    }
-
-    // Start simulation
-    function start() {
-        active = true;
-        return getStatus();
-    }
-
-    // Stop simulation
-    function stop() {
-        active = false;
-        return getStatus();
-    }
-
-    // Reset settings
-    function reset() {
-        active = false;
-        modeIndex = 0;
-        interval = minInterval;
-
-        return getStatus();
-    }
-
-    // Current application status
-    function getStatus() {
-        return {
-            active: active,
-            mode: modes[modeIndex],
-            modeIndex: modeIndex,
-            intervalMs: interval,
-            intervalSeconds: interval / 1000,
-            simulation: true
-        };
-    }
-
-    // Available functions
-    return {
-        nextMode: nextMode,
-        setMode: setMode,
-        nextSpeed: nextSpeed,
-        setIntervalMs: setIntervalMs,
-        faster: faster,
-        slower: slower,
-        start: start,
-        stop: stop,
-        reset: reset,
-        getStatus: getStatus
-    };
-
-})();
-// BMW OAP SDK integration
 
 const OnlineApp = require('oap-sdk/src/core/OnlineApp.js');
 const logging = require('oap-sdk/src/logging/logging');
 
 const logger = logging.getSDKLogger();
 
+const ENTRY_UUID = 'd4a862f1-7c35-4b90-ae16-3f5298c07164';
+const PRESS_DEDUPE_MS = 150;
+
+const MODES = [
+    'Alternating',
+    'Double Flash',
+    'Triple Flash',
+    'Rapid Flash',
+    'Wave',
+    'Custom'
+];
+
+// Virtual simulation channels only.
+// No vehicle bus or headlight commands.
+
+const PATTERNS = [
+    ['L', 'R'],
+    ['L', '-', 'L', '-', 'R', '-', 'R', '-'],
+    ['L', '-', 'L', '-', 'L', '-', 'R', '-', 'R', '-', 'R', '-'],
+    ['LR', '-'],
+    ['L', 'LR', 'R', '-'],
+    ['L', '-', 'LR', '-', 'R', '-']
+];
+
 class BMWStrobeApp extends OnlineApp {
 
     constructor() {
         super();
 
+        this._hmi = 'ID7';
+        this._state = null;
+        this._components = {};
+        this._actionById = {};
+        this._lastPress = {};
+
+        this._modeIndex = 0;
+        this._interval = 200;
+        this._active = false;
+        this._timer = null;
+        this._frame = 0;
+        this._virtualOutput = '-';
+
+        this._ready = false;
+        this._closing = false;
+        this._entryUuid = null;
+        this._renderQueue = Promise.resolve();
+
         this.on('initialized', () => {
-            this.setupStrobe().catch((err) => {
-                logger.error(String(err));
+            this._setup().catch((err) => {
+                this._stop();
+                logger.error('Init failed: ' + String(err));
             });
         });
 
         this.on('shutdown', () => {
-            StrobeControl.stop();
+            this._closing = true;
+            this._stop();
         });
 
         this.on('changeVisibility', (data) => {
             if (data && data.visible === false) {
-                StrobeControl.stop();
+                this._stop();
             }
         });
 
+        this.on('entryPointExecute', (uuid) => {
+            this._openEntry(uuid);
+        });
+
         this.on('error', (err) => {
+            this._stop();
             logger.error(String(err));
         });
     }
 
-    async setupStrobe() {
+    async _setup() {
 
         const rhmi = this.rhmiApplication;
 
@@ -171,48 +93,362 @@ class BMWStrobeApp extends OnlineApp {
             return this.initialized();
         }
 
-        const state = rhmi.getByName(
+        this._hmi = rhmi.getByName('strobeTitleID8')
+            ? 'ID8'
+            : 'ID7';
+
+        logger.info('Detected HMI: ' + this._hmi);
+
+        this._state = rhmi.getByName(
             'ST_OnlineApps_Strobe'
         );
 
-        if (!state) {
+        if (!this._state) {
             throw new Error('Strobe state not found');
         }
 
-        const actions = {
-            strobeMode: StrobeControl.nextMode,
-            strobeInterval: StrobeControl.nextSpeed,
-            strobeSpeed: StrobeControl.nextSpeed,
-            strobeStart: StrobeControl.start,
-            strobeStop: StrobeControl.stop
-        };
+        const names = [
+            'strobeStatus',
+            'strobeMode',
+            'strobeInterval',
+            'strobeStart',
+            'strobeStop'
+        ];
 
-        Object.keys(actions).forEach((name) => {
-
+        names.forEach((name) => {
             const component = rhmi.getByName(name);
 
-            if (component) {
-                component.on('action', () => {
-                    actions[name]();
-
-                    logger.info(
-                        JSON.stringify(
-                            StrobeControl.getStatus()
-                        )
-                    );
-                });
+            if (!component) {
+                throw new Error('Missing component: ' + name);
             }
 
+            this._components[name] = component;
         });
 
-        await state.updateResources();
+        this._bind('strobeMode', () => {
+            this._modeIndex =
+                (this._modeIndex + 1) % MODES.length;
 
-        return this.initialized();
+            this._restartSimulation();
+            this._render();
+        });
+
+        this._bind('strobeInterval', () => {
+            this._interval =
+                this._interval >= 500
+                    ? 200
+                    : this._interval + 100;
+
+            this._restartSimulation();
+            this._render();
+        });
+
+        this._bind('strobeStart', () => {
+            this._start();
+        });
+
+        this._bind('strobeStop', () => {
+            this._stop();
+        });
+
+        rhmi.on('userEvent', (ev) => {
+            if (!ev || ev.eventType !== 'ACTION') {
+                return;
+            }
+
+            const entry =
+                this._actionById[Number(ev.sourceId)];
+
+            if (entry) {
+                this._press(entry.name, entry.handler);
+            }
+        });
+
+        rhmi.on('restoreHmi', () => {
+            this._render();
+        });
+
+        this._state.on('visible', (event) => {
+            const visible = event && (
+                event.visible === true ||
+                event.visible === 1 ||
+                event.visible === 'true' ||
+                event.visible === '1'
+            );
+
+            if (visible) {
+                this._render();
+            } else {
+                this._stop();
+            }
+        });
+
+        await this._state.updateResources();
+
+        await this._registerEntry();
+
+        if (this._closing) {
+            return;
+        }
+
+        const data = this.getVisibilityData &&
+            this.getVisibilityData();
+
+        const reason = (data && data.reason) ||
+            this.startReason;
+
+        const foregroundReasons = [
+            'ENTRY_POINT',
+            'LUM',
+            'BOOKMARK',
+            'START_WIDGET',
+            'TRIGGER_HMI',
+            'SPEECH_COMMAND'
+        ];
+
+        if (foregroundReasons.indexOf(reason) !== -1) {
+            this.registerActive();
+        }
+
+        await this.initialized();
+
+        this._ready = true;
+
+        await this._render();
+
+        const lastUuid =
+            this.getLastExecutedEntryPointUuid &&
+            this.getLastExecutedEntryPointUuid();
+
+        if (lastUuid) {
+            await this._openEntry(lastUuid);
+        }
+
+        logger.info('BMW Strobe Control ready');
+    }
+
+    async _registerEntry() {
+
+        const entry = this.getEntryPoints().find((ep) => {
+            return ep.getDescription().uuid === ENTRY_UUID;
+        });
+
+        if (!entry) {
+            throw new Error('Entry point not found');
+        }
+
+        await entry.init();
+
+        await this.rhmiApplication.mapEntryState(
+            ENTRY_UUID,
+            this._state
+        );
+
+        this._entryUuid = ENTRY_UUID;
+
+        await entry.setAvailability('ENABLED');
+
+        logger.info('Strobe entry point enabled');
+    }
+
+    async _openEntry(uuid) {
+
+        if (
+            this._closing ||
+            !this._ready ||
+            !this.rhmiApplication ||
+            uuid !== this._entryUuid
+        ) {
+            return;
+        }
+
+        try {
+            await this.rhmiApplication.openEntryState(uuid);
+            await this._render();
+        } catch (err) {
+            logger.warn('Open entry failed: ' + String(err));
+        }
+    }
+
+    _bind(name, handler) {
+
+        const component = this._components[name];
+
+        try {
+            const id = Number(component.getId());
+
+            if (isFinite(id)) {
+                this._actionById[id] = {
+                    name: name,
+                    handler: handler
+                };
+            }
+        } catch (err) {
+            logger.warn('Component ID unavailable: ' + name);
+        }
+
+        component.on('action', () => {
+            this._press(name, handler);
+        });
+    }
+
+    _press(name, handler) {
+
+        if (!this._ready || this._closing) {
+            return;
+        }
+
+        const now = Date.now();
+
+        if (
+            now - (this._lastPress[name] || 0)
+            < PRESS_DEDUPE_MS
+        ) {
+            return;
+        }
+
+        this._lastPress[name] = now;
+
+        try {
+            handler();
+        } catch (err) {
+            this._stop();
+            logger.error('Action failed: ' + String(err));
+        }
+    }
+
+    _start() {
+
+        if (this._active || this._closing) {
+            return;
+        }
+
+        this._active = true;
+
+        this._restartSimulation();
+        this._render();
+
+        logger.info('Virtual simulation started');
+    }
+
+    _stop() {
+
+        this._active = false;
+
+        if (this._timer !== null) {
+            clearInterval(this._timer);
+            this._timer = null;
+        }
+
+        this._frame = 0;
+        this._virtualOutput = '-';
+
+        if (this._ready && !this._closing) {
+            this._render();
+        }
+    }
+
+    _restartSimulation() {
+
+        if (this._timer !== null) {
+            clearInterval(this._timer);
+            this._timer = null;
+        }
+
+        this._frame = 0;
+        this._virtualOutput = '-';
+
+        if (!this._active || this._closing) {
+            return;
+        }
+
+        this._tick();
+
+        this._timer = setInterval(() => {
+            this._tick();
+        }, this._interval);
+    }
+
+    _tick() {
+
+        if (!this._active || this._closing) {
+            return;
+        }
+
+        const pattern = PATTERNS[this._modeIndex];
+
+        this._virtualOutput =
+            pattern[this._frame % pattern.length];
+
+        this._frame++;
+
+        // Virtual state only.
+        // No physical output.
+    }
+
+    _set(name, cell, value) {
+
+        const component = this._components[name];
+
+        if (!component) {
+            return Promise.resolve();
+        }
+
+        return Promise.resolve().then(() => {
+            return component.setValue(
+                0,
+                cell,
+                value,
+                'Text'
+            );
+        }).catch((err) => {
+            logger.warn(
+                'Render failed: ' + name + ' ' + String(err)
+            );
+        });
+    }
+
+    _render() {
+
+        this._renderQueue = this._renderQueue.then(() => {
+
+            if (!this._ready || this._closing) {
+                return;
+            }
+
+            const valueCell = this._hmi === 'ID8'
+                ? 'FrequencyText'
+                : 'Text2ndCol';
+
+            return Promise.all([
+                this._set(
+                    'strobeMode',
+                    valueCell,
+                    MODES[this._modeIndex]
+                ),
+
+                this._set(
+                    'strobeInterval',
+                    valueCell,
+                    (this._interval / 1000).toFixed(1) + ' s'
+                ),
+
+                this._set(
+                    'strobeStatus',
+                    'Text',
+                    this._active
+                        ? 'Status: ON (Demo)'
+                        : 'Status: OFF (Demo)'
+                )
+            ]);
+        });
+
+        return this._renderQueue;
     }
 }
 
 const app = new BMWStrobeApp();
 
 app.start().catch((err) => {
-    logger.error(String(err));
+    logger.error('Start failed: ' + String(err));
 });
