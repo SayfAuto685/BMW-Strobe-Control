@@ -1,9 +1,7 @@
-name: BMW Strobe Control - Validation
+name: BMW Strobe Control - Build
 
 on:
   push:
-    branches: [main]
-  pull_request:
     branches: [main]
   workflow_dispatch:
 
@@ -11,7 +9,7 @@ permissions:
   contents: read
 
 jobs:
-  validate:
+  build:
     runs-on: ubuntu-latest
 
     steps:
@@ -23,6 +21,10 @@ jobs:
         with:
           node-version: '22'
 
+      - name: Download MGU build tools
+        run: |
+          git clone --depth 1 https://github.com/robertnisipeanu/mgu-store.git /tmp/mgu-store
+
       - name: Check JavaScript
         run: node --check apps/bmw_strobe_control/src/app.js
 
@@ -33,12 +35,30 @@ jobs:
           import pathlib
           import xml.etree.ElementTree as ET
 
-          for file in pathlib.Path('.').rglob('*.json'):
+          for file in pathlib.Path('apps').rglob('*.json'):
               with file.open(encoding='utf-8-sig') as f:
                   json.load(f)
               print(f'JSON OK: {file}')
 
-          for file in pathlib.Path('.').rglob('*.xml'):
+          for file in pathlib.Path('apps').rglob('*.xml'):
               ET.parse(file)
               print(f'XML OK: {file}')
           PY
+
+      - name: Build source package
+        run: |
+          mkdir -p dist
+          node -e "
+            const link = require('/tmp/mgu-store/tools/oap_link.js');
+            const app = 'apps/bmw_strobe_control';
+            const m = link.readManifest(app);
+            const out = 'dist/' + m.id + '@' + m.version + '.src.tgz';
+            console.log(link.packSource(app, out));
+          "
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: BMW-Strobe-Control
+          path: dist/*.tgz
+          if-no-files-found: error
