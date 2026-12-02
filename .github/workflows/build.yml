@@ -5,6 +5,7 @@ on:
   push:
     branches:
       - kit-development
+      - lighting-development
   workflow_dispatch:
 
 permissions:
