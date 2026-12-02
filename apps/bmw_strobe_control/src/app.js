@@ -5,179 +5,209 @@ const OnlineApp = require('oap-sdk/src/core/OnlineApp.js');
 const logging = require('oap-sdk/src/logging/logging');
 
 const logger = logging.getSDKLogger();
+const app = new OnlineApp();
 
-class BMWStrobeApp extends OnlineApp {
+let rhmi = null;
+let state = null;
+let status = null;
+let ready = false;
+let closing = false;
+let opening = false;
+let pendingUuid = null;
+let entryUuid = null;
+let pressCount = 0;
 
-    constructor() {
-        super();
+function log(message) {
+    logger.info('BMW Strobe: ' + message);
+}
 
-        this._state = null;
-        this._status = null;
-        this._entryUuid = null;
-        this._pendingUuid = null;
-        this._ready = false;
-        this._closing = false;
-        this._pressCount = 0;
+function error(message) {
+    logger.error('BMW Strobe: ' + message);
+}
 
-        this.on('initialized', () => {
-            this._appInitialized().catch(err => {
-                logger.error('Initialization failed: ' + String(err));
-            });
-        });
+function step(name, fn, timeout) {
+    let timer;
 
-        this.on('entryPointExecute', uuid => {
-            this._openEntry(uuid).catch(err => {
-                logger.error('Entry failed: ' + String(err));
-            });
-        });
+    return Promise.race([
+        Promise.resolve().then(fn),
+        new Promise(resolve => {
+            timer = setTimeout(() => {
+                log(name + ' timeout');
+                resolve();
+            }, timeout);
+        })
+    ])
+    .catch(err => error(name + ': ' + String(err)))
+    .then(() => clearTimeout(timer));
+}
 
-        this.on('shutdown', () => {
-            this._closing = true;
-            this._ready = false;
-            process.exit(0);
-        });
+function registerActive() {
+    return Promise.resolve()
+        .then(() => app.registerActive())
+        .catch(err => error(String(err)));
+}
 
-        this.on('error', err => {
-            logger.error(String(err));
-        });
+app.on('appStatusProxyReady', registerActive);
+
+app.on('entryPointExecute', uuid => {
+    if (!ready) {
+        pendingUuid = uuid;
+        return;
     }
 
-    async _appInitialized() {
+    openEntry(uuid, 6);
+});
 
-        const rhmi = this.rhmiApplication;
+app.on('shutdown', () => {
+    closing = true;
+    ready = false;
 
-        if (!rhmi) {
-            return this.initialized();
-        }
+    setTimeout(() => process.exit(0), 200);
+});
 
-        this._state = rhmi.getByName(
-            'ST_OnlineApps_Strobe'
-        );
+app.on('error', err => error(String(err)));
 
-        this._status = rhmi.getByName(
-            'strobeStatus'
-        );
-
-        const button = rhmi.getByName(
-            'strobeTest'
-        );
-
-        if (!this._state || !this._status || !button) {
-            throw new Error('RHMI components missing');
-        }
-
-        button.on('action', () => {
-            if (!this._ready || this._closing) {
-                return;
-            }
-
-            this._pressCount++;
-
-            Promise.resolve()
-                .then(() => this._status.setValue(
-                    0,
-                    'Text',
-                    'Button OK: ' + this._pressCount,
-                    'Text'
-                ))
-                .catch(err => logger.error(String(err)));
-        });
-
-        await this._state.updateResources();
-
-        const descriptions =
-            (this.appDescription &&
-             this.appDescription.application.entryPoints) || [];
-
-        const entry = this.getEntryPoints().find(ep =>
-            descriptions.some(d =>
-                d.uuid === ep.getDescription().uuid
-            )
-        );
-
-        if (!entry) {
-            throw new Error('Entry point missing');
-        }
-
-        const description = entry.getDescription();
-
-        await entry.init();
-
-        await rhmi.mapEntryState(
-            description.uuid,
-            this._state
-        );
-
-        this._entryUuid = description.uuid;
-
-        await entry.setAvailability('ENABLED');
-
-        const visibility = this.getVisibilityData &&
-            this.getVisibilityData();
-
-        const reason = (visibility && visibility.reason)
-            || this.startReason;
-
-        const foreground = [
-            'ENTRY_POINT',
-            'LUM',
-            'BOOKMARK',
-            'START_WIDGET',
-            'TRIGGER_HMI',
-            'SPEECH_COMMAND'
-        ].indexOf(reason) !== -1;
-
-        if (foreground) {
-            this.registerActive();
-        }
-
-        await this.initialized();
-
-        this._ready = true;
-
-        const lastUuid =
-            this.getLastExecutedEntryPointUuid &&
-            this.getLastExecutedEntryPointUuid();
-
-        const uuid = this._pendingUuid ||
-            lastUuid ||
-            (foreground ? this._entryUuid : null);
-
-        this._pendingUuid = null;
-
-        if (uuid) {
-            await this._openEntry(uuid);
-        }
+async function openEntry(uuid, tries) {
+    if (!ready || closing || opening || !uuid) {
+        return;
     }
 
-    async _openEntry(uuid) {
+    opening = true;
+    let retry = false;
 
-        if (this._closing || !uuid) {
-            return;
-        }
+    try {
+        await rhmi.mapEntryState(uuid, state);
 
-        if (!this._ready) {
-            this._pendingUuid = uuid;
-            return;
-        }
-
-        if (uuid !== this._entryUuid) {
-            return;
-        }
-
-        await this.rhmiApplication.openEntryState(uuid);
-
-        await this._status.setValue(
-            0,
-            'Text',
-            'Application started successfully',
-            'Text'
+        await step(
+            'Resources',
+            () => state.updateResources(),
+            4000
         );
+
+        await rhmi.openEntryState(uuid);
+
+        await step(
+            'Status',
+            () => status.setValue(
+                0,
+                'Text',
+                'Application started successfully',
+                'Text'
+            ),
+            4000
+        );
+
+        log('Screen opened');
+
+    } catch (err) {
+        error('Open entry: ' + String(err));
+        retry = tries > 1 && !closing;
+    } finally {
+        opening = false;
+    }
+
+    if (retry) {
+        setTimeout(() => openEntry(uuid, tries - 1), 800);
     }
 }
 
-const app = new BMWStrobeApp();
+async function start() {
+    log('Starting v1.0.6');
 
-app.start().catch(err => {
-    logger.error('Start failed: ' + String(err));
+    await app.start();
+
+    await step('ACTIVE', registerActive, 4000);
+
+    rhmi = app.rhmiApplication;
+
+    if (!rhmi) {
+        error('RHMI application missing');
+        await app.initialized();
+        return;
+    }
+
+    state = rhmi.getByName('ST_OnlineApps_Strobe');
+    status = rhmi.getByName('strobeStatus');
+
+    const button = rhmi.getByName('strobeTest');
+
+    if (!state || !status || !button) {
+        error('RHMI components missing');
+        await app.initialized();
+        return;
+    }
+
+    button.on('action', () => {
+        pressCount++;
+
+        step(
+            'Button',
+            () => status.setValue(
+                0,
+                'Text',
+                'Button OK: ' + pressCount,
+                'Text'
+            ),
+            4000
+        );
+    });
+
+    rhmi.on('applicationStackChanged', stack => {
+        const shown = !!(
+            stack &&
+            Object.prototype.hasOwnProperty.call(
+                stack, 'ROOT_APP'
+            )
+        );
+
+        Promise.resolve()
+            .then(() => shown
+                ? app.registerHmiVisible()
+                : app.unregisterHmiVisible()
+            )
+            .catch(err => error(String(err)));
+    });
+
+    entryUuid = 'd4a862f1-7c35-4b90-ae16-3f5298c07164';
+
+    await step(
+        'Map entry',
+        () => rhmi.mapEntryState(entryUuid, state),
+        4000
+    );
+
+    await step(
+        'Initial resources',
+        () => state.updateResources(),
+        4000
+    );
+
+    await app.initialized();
+
+    ready = true;
+
+    log('Initialized');
+
+    const lastUuid =
+        app.getLastExecutedEntryPointUuid &&
+        app.getLastExecutedEntryPointUuid();
+
+    const uuid = pendingUuid || lastUuid;
+
+    if (uuid) {
+        await openEntry(uuid, 6);
+    } else if (
+        ['ENTRY_POINT', 'BOOKMARK', 'LUM']
+            .indexOf(String(app.startReason)) !== -1
+    ) {
+        await openEntry(entryUuid, 6);
+    }
+}
+
+process.on('unhandledRejection', err => {
+    error(String(err));
+});
+
+start().catch(err => {
+    error('Startup failed: ' + String(err));
 });

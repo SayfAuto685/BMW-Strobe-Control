@@ -1,4 +1,3 @@
-
 {
   "proxies": {
     "de.bmw.infotainment.telematic.oapcontroller.OAPController": "*",
@@ -13,29 +12,28 @@
       "instances": [
         "HMI_CID"
       ],
-      "de.bmw.infotainment.telematic.oap.PrivateEntryPoint": {
-  "instances": [
-    "${userId}"
-  ],
-  "methods": [
-    "registerEntryPoint",
-    "unregisterEntryPoint",
-    "setSelected",
-    "setAvailability"
-  ]
-},
-"de.bmw.infotainment.telematic.oap.AppBookmarks": {
-  "instances": [
-    "${userId}"
-  ],
-  "methods": [
-    "registerBookmark"
-  ]
-},
-"de.bmw.infotainment.hmi.remote2.RemoteHmiApplication2": "*",
       "attributes": {
         "currentDisplayLanguage": "rs"
       }
+    },
+    "de.bmw.infotainment.telematic.oap.PrivateEntryPoint": {
+      "instances": [
+        "${userId}"
+      ],
+      "methods": [
+        "registerEntryPoint",
+        "unregisterEntryPoint",
+        "setSelected",
+        "setAvailability"
+      ]
+    },
+    "de.bmw.infotainment.telematic.oap.AppBookmarks": {
+      "instances": [
+        "${userId}"
+      ],
+      "methods": [
+        "registerBookmark"
+      ]
     },
     "de.bmw.infotainment.hmi.hmicontext2.HMIContext2": {
       "instances": [
