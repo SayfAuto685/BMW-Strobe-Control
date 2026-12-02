@@ -159,6 +159,211 @@ mgu.run({
             }
         });
 
+
+        // Favorites manager
+
+        const MAX_FAVORITES = 20;
+
+        let favorites = ctx.settings.get('_favorites');
+
+        if (!Array.isArray(favorites)) {
+            favorites = [];
+        }
+
+        favorites = favorites.filter(
+            f => f && typeof f.name === 'string'
+                && Array.isArray(f.lights)
+                && MODES.indexOf(f.mode) >= 0
+                && INTERVALS.indexOf(String(f.interval)) >= 0
+        ).slice(0, MAX_FAVORITES);
+
+        let favoriteIndex = 0;
+        let pendingDelete = false;
+
+        function persistFavorites() {
+            ctx.settings.set('_favorites', favorites);
+        }
+
+        function currentFavorite() {
+            return favorites[favoriteIndex] || null;
+        }
+
+        async function refreshFavorites() {
+
+            const f = currentFavorite();
+
+            await ctx.ui.text(
+                'FAV_COUNT',
+                'Saved: ' + favorites.length + ' / 20'
+            );
+
+            await ctx.ui.text(
+                'FAV_NAME',
+                f ? (favoriteIndex + 1) + '. ' + f.name
+                  : 'No saved presets'
+            );
+
+            await ctx.ui.text(
+                'FAV_INFO',
+                f ? f.lights.join(' + ').toUpperCase()
+                    + ' | ' + f.mode
+                    + ' | ' + f.interval + ' ms'
+                  : '-'
+            );
+
+            await ctx.ui.text(
+                'FAV_DELETE',
+                pendingDelete
+                    ? 'Confirm delete'
+                    : 'Delete preset'
+            );
+
+            await ctx.ui.enabled(
+                'FAV_SAVE',
+                favorites.length < MAX_FAVORITES
+            );
+
+            await ctx.ui.enabled('FAV_LOAD', !!f);
+            await ctx.ui.enabled('FAV_DELETE', !!f);
+            await ctx.ui.enabled('FAV_PREV', favorites.length > 1);
+            await ctx.ui.enabled('FAV_NEXT', favorites.length > 1);
+            await ctx.ui.enabled('FAV_RENAME', false);
+        }
+
+        ctx.ui.onClick('BTN_FAVORITES', async () => {
+            stop();
+            pendingDelete = false;
+            await ctx.ui.open('FAVORITES');
+            await refreshFavorites();
+        });
+
+        ctx.ui.onClick('FAV_SAVE', async () => {
+
+            pendingDelete = false;
+
+            if (favorites.length >= MAX_FAVORITES) {
+                return;
+            }
+
+            const lights = selectedLights().slice();
+
+            if (!lights.length) {
+                return;
+            }
+
+            let number = 1;
+
+            while (favorites.some(
+                f => f.name === 'Preset ' + number
+            )) {
+                number++;
+            }
+
+            favorites.push({
+                name: 'Preset ' + number,
+                lights: lights,
+                mode: mode(),
+                interval: interval()
+            });
+
+            favoriteIndex = favorites.length - 1;
+
+            persistFavorites();
+
+            await refreshFavorites();
+        });
+
+        ctx.ui.onClick('FAV_PREV', async () => {
+
+            pendingDelete = false;
+
+            if (!favorites.length) return;
+
+            favoriteIndex = (
+                favoriteIndex + favorites.length - 1
+            ) % favorites.length;
+
+            await refreshFavorites();
+        });
+
+        ctx.ui.onClick('FAV_NEXT', async () => {
+
+            pendingDelete = false;
+
+            if (!favorites.length) return;
+
+            favoriteIndex = (
+                favoriteIndex + 1
+            ) % favorites.length;
+
+            await refreshFavorites();
+        });
+
+        ctx.ui.onClick('FAV_LOAD', async () => {
+
+            const f = currentFavorite();
+
+            if (!f) return;
+
+            stop();
+            pendingDelete = false;
+
+            LIGHTS.forEach(key => {
+                ctx.settings.set(
+                    key,
+                    f.lights.indexOf(key) >= 0
+                        ? 'on' : 'off'
+                );
+            });
+
+            ctx.settings.set('lighting', 'custom');
+            ctx.settings.set('mode', f.mode);
+            ctx.settings.set(
+                'interval',
+                String(f.interval)
+            );
+
+            await ctx.ui.close('FAVORITES');
+        });
+
+        ctx.ui.onClick('FAV_DELETE', async () => {
+
+            if (!currentFavorite()) return;
+
+            if (!pendingDelete) {
+                pendingDelete = true;
+                await refreshFavorites();
+                return;
+            }
+
+            favorites.splice(favoriteIndex, 1);
+
+            favoriteIndex = Math.max(
+                0,
+                Math.min(
+                    favoriteIndex,
+                    favorites.length - 1
+                )
+            );
+
+            pendingDelete = false;
+
+            persistFavorites();
+
+            await refreshFavorites();
+        });
+
+        ctx.ui.onClick('FAV_BACK', async () => {
+            pendingDelete = false;
+            await ctx.ui.close('FAVORITES');
+        });
+
+        ctx.ui.onVisible((name, visible) => {
+            if (name === 'FAVORITES' && !visible) {
+                pendingDelete = false;
+            }
+        });
+
         ctx.app.on('shutdown', stop);
 
         ctx.loop('MAIN', 10, () => {
