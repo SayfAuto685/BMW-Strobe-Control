@@ -3,6 +3,7 @@
 
 const mgu = require('./kit/mgu');
 const Vehicle = require('./vehicle');
+const Lighting = require('./lighting');
 
 const MODES = [
     'alternating',
@@ -87,6 +88,10 @@ mgu.run({
         let scanStatus = 'idle';
         let scanUnits = [];
         let scanError = '';
+        let lighting = null;
+        let lightingPage = false;
+        let lightingBusy = false;
+        let lightingGeneration = 0;
 
         function mode() {
             const value = ctx.settings.get('mode');
@@ -406,6 +411,7 @@ mgu.run({
         }
 
         function closeVehicle() {
+            closeLighting();
             vehiclePage = false;
             scanGeneration++;
 
@@ -417,7 +423,7 @@ mgu.run({
         }
 
         async function scanVehicle() {
-            if (!vehiclePage || scanBusy) return;
+            if (!vehiclePage || scanBusy || lightingBusy) return;
 
             stop();
             scanBusy = true;
@@ -458,6 +464,198 @@ mgu.run({
             } finally {
                 scanBusy = false;
             }
+        }
+
+        function openLighting() {
+            if (!vehiclePage || scanBusy || lightingBusy) return;
+            if (!vehicle || scanStatus !== 'connected') return;
+
+            stop();
+
+            lighting = new Lighting(vehicle);
+            lighting.detect();
+            lightingPage = true;
+        }
+
+        function closeLighting() {
+            lightingPage = false;
+            lightingGeneration++;
+
+            if (vehicle && lightingBusy) {
+                vehicle.cancel();
+            }
+
+            lighting = null;
+        }
+
+        async function refreshLighting() {
+            if (!vehiclePage || !lightingPage ||
+                !lighting || lightingBusy || scanBusy) {
+                return;
+            }
+
+            lightingBusy = true;
+
+            const generation = ++lightingGeneration;
+            const current = lighting;
+
+            try {
+                for (const module of current.modules) {
+                    if (generation !== lightingGeneration) break;
+                    if (!vehiclePage || !lightingPage) break;
+                    if (!module.profile) continue;
+
+                    await current.readModule(
+                        module.address,
+                        () => vehiclePage && lightingPage &&
+                            generation === lightingGeneration
+                    );
+                }
+            } catch (e) {
+                ctx.log.error('Lighting diagnostics', e);
+            } finally {
+                lightingBusy = false;
+            }
+        }
+
+        function drawLighting() {
+            const t = ctx.theme();
+            const cv = ctx.canvas(1600, 520).clear(t.bg);
+
+            cv.fillRect(45, 28, 18, 42, '#79C9FF');
+            cv.fillRect(68, 28, 18, 42, '#2457B5');
+            cv.fillRect(91, 28, 18, 42, '#E52942');
+
+            cv.text(
+                'LIGHTING DIAGNOSTICS',
+                130, 60, 40, t.text,
+                {font: 'bold'}
+            );
+
+            cv.text(
+                'READ ONLY',
+                1540, 60, 26, '#79C9FF',
+                {align: 'right'}
+            );
+
+            [0x43, 0x44].forEach((address, index) => {
+                const x = index === 0 ? 40 : 810;
+
+                const module = lighting
+                    ? lighting.modules.find(
+                        m => m.address === address
+                    )
+                    : null;
+
+                const variant = module
+                    ? module.variant : null;
+
+                const temperature = module
+                    ? module.temperature : null;
+
+                cv.roundRect(
+                    x, 90, 750, 300, 15, '#242830'
+                );
+
+                cv.text(
+                    'FLM ' + (index + 1),
+                    x + 25, 130, 34, t.text,
+                    {font: 'bold'}
+                );
+
+                cv.text(
+                    '0x' + address.toString(16).toUpperCase(),
+                    x + 725, 130, 25, t.dim,
+                    {align: 'right'}
+                );
+
+                cv.text(
+                    module && module.profile
+                        ? module.profile : 'UNKNOWN PROFILE',
+                    x + 25, 165, 26,
+                    module && module.profile
+                        ? '#79C9FF' : '#A0A6AF'
+                );
+
+                cv.text(
+                    'Type: ' + (variant ? variant.type : '--'),
+                    x + 25, 200, 26, t.text
+                );
+
+                cv.text(
+                    'Manufacturer: ' +
+                    (variant ? variant.manufacturer : '--'),
+                    x + 25, 233, 25, t.text
+                );
+
+                cv.text(
+                    'Region: ' + (variant ? variant.region : '--'),
+                    x + 25, 265, 25, t.dim
+                );
+
+                for (let i = 0; i < 6; i++) {
+                    const sx = x + 20 + (i % 3) * 240;
+                    const sy = 280 + Math.floor(i / 3) * 48;
+
+                    const sensor = temperature
+                        ? temperature.sensors[i] : null;
+
+                    cv.roundRect(
+                        sx, sy, 230, 42, 7, '#191D24'
+                    );
+
+                    cv.text(
+                        'T' + (i + 1) + ': ' +
+                        (sensor
+                            ? sensor.candidateCelsius + ' C*'
+                            : '-- C'),
+                        sx + 115, sy + 28, 25, t.text,
+                        {align: 'center'}
+                    );
+                }
+            });
+
+            cv.text(
+                lightingBusy
+                    ? 'READING DIAGNOSTIC DATA...'
+                    : '* UNVERIFIED TEMPERATURE VALUES',
+                800, 416, 22, '#E5B45A',
+                {align: 'center'}
+            );
+
+            cv.roundRect(
+                40, 435, 740, 65, 12,
+                lightingBusy ? '#242830' : '#2457B5'
+            );
+
+            cv.text(
+                lightingBusy ? 'PLEASE WAIT' : 'REFRESH DATA',
+                410, 477, 28, '#FFFFFF',
+                {align: 'center', font: 'bold'}
+            );
+
+            if (!lightingBusy) {
+                cv.target(
+                    40, 435, 740, 65,
+                    refreshLighting, 'lighting_refresh', 12
+                );
+            }
+
+            cv.roundRect(
+                800, 435, 760, 65, 12, '#303B49'
+            );
+
+            cv.text(
+                'BACK', 1180, 477, 28, '#FFFFFF',
+                {align: 'center', font: 'bold'}
+            );
+
+            cv.target(
+                800, 435, 760, 65,
+                closeLighting, 'lighting_back', 12
+            );
+
+            return ctx.ui.image('MAIN_GFX', cv);
         }
 
         function drawVehicle() {
@@ -563,37 +761,51 @@ mgu.run({
                 );
             }
 
-            cv.roundRect(
-                40, 415, 740, 80, 12,
-                scanBusy ? '#242830' : '#2457B5'
-            );
+            const canScan = !scanBusy && !lightingBusy;
 
-            cv.text(
-                scanBusy ? 'PLEASE WAIT' : 'SCAN VEHICLE',
-                410, 465, 32, '#FFFFFF',
-                {align: 'center', font: 'bold'}
-            );
+            const canLighting = canScan &&
+                scanStatus === 'connected' &&
+                !!vehicle;
 
-            if (!scanBusy) {
-                cv.target(
-                    40, 415, 740, 80,
-                    scanVehicle, 'vehicle_scan', 12
+            function vehicleButton(key, label, x, color, fn, enabled) {
+                cv.roundRect(
+                    x, 415, 490, 80, 12,
+                    enabled ? color : '#242830'
                 );
+
+                cv.text(
+                    label, x + 245, 465, 28,
+                    enabled ? '#FFFFFF' : '#666B73',
+                    {align: 'center', font: 'bold'}
+                );
+
+                if (enabled) {
+                    cv.target(
+                        x, 415, 490, 80,
+                        fn, key, 12
+                    );
+                }
             }
 
-            cv.roundRect(
-                800, 415, 760, 80, 12, '#303B49'
+            vehicleButton(
+                'vehicle_scan',
+                scanBusy ? 'PLEASE WAIT' : 'SCAN VEHICLE',
+                40, '#2457B5',
+                scanVehicle, canScan
             );
 
-            cv.text(
-                tr('BACK', '\u041d\u0410\u0417\u0410\u0414'),
-                1180, 465, 32, '#FFFFFF',
-                {align: 'center', font: 'bold'}
+            vehicleButton(
+                'vehicle_lighting',
+                'LIGHTING',
+                555, '#234735',
+                openLighting, canLighting
             );
 
-            cv.target(
-                800, 415, 760, 80,
-                closeVehicle, 'vehicle_back', 12
+            vehicleButton(
+                'vehicle_back',
+                'BACK',
+                1070, '#303B49',
+                closeVehicle, true
             );
 
             return ctx.ui.image('MAIN_GFX', cv);
@@ -606,6 +818,7 @@ mgu.run({
 
 
         ctx.loop('MAIN', 10, () => {
+            if (vehiclePage && lightingPage) return drawLighting();
             if (vehiclePage) return drawVehicle();
             if (favoritesPage) return drawFavorites();
 
