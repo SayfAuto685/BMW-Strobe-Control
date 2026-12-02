@@ -7,6 +7,7 @@ on:
       - kit-development
       - lighting-development
       - favorites-development
+      - quick-lights-development
   workflow_dispatch:
 
 permissions:

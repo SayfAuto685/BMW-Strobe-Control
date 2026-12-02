@@ -127,6 +127,7 @@ mgu.run({
         ctx.ui.onClick('BTN_STOP', stop);
 
         ctx.ui.onClick('BTN_LIGHTS', () => {
+            if (favoritesPage) return;
             const index = PRESET_KEYS.indexOf(preset());
 
             ctx.settings.set(
