@@ -1,0 +1,44 @@
+{
+  "id": "bmw_strobe_control",
+  "title": "BMW Strobe Control",
+  "description": "BMW Strobe Control diagnostic interface",
+  "version": "1.1.0",
+  "vendor": "SayfAuto685",
+  "loggingId": "STRB",
+  "iconGlyph": "rpm",
+  "mguHmi": [
+    "ID7"
+  ],
+  "signals": {},
+  "screens": [
+    {
+      "name": "MAIN",
+      "kind": "canvas",
+      "title": "BMW Strobe Control",
+      "buttons": [
+        [
+          "BTN_SETTINGS",
+          "Settings"
+        ]
+      ]
+    }
+  ],
+  "settings": [
+    {
+      "key": "theme",
+      "label": "Color Theme",
+      "type": "choice",
+      "default": "m_red",
+      "options": [
+        [
+          "m_red",
+          "M Red"
+        ],
+        [
+          "ice",
+          "Ice White"
+        ]
+      ]
+    }
+  ]
+}
