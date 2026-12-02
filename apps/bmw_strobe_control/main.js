@@ -66,8 +66,8 @@ mgu.run({
         }
 
         ctx.ui.onClick('BTN_START', () => {
-            running = true;
-            startedAt = Date.now();
+            running = !running;
+            startedAt = running ? Date.now() : 0;
         });
 
         ctx.ui.onClick('BTN_STOP', stop);
@@ -150,24 +150,10 @@ mgu.run({
             );
 
             // Vehicle body
-            cv.convex([
-                [350, 320],
-                [370, 205],
-                [470, 160],
-                [590, 105],
-                [1010, 105],
-                [1130, 160],
-                [1230, 205],
-                [1250, 320]
-            ], '#343A44');
+            cv.roundRect(350, 160, 900, 160, 35, '#343A44');
 
             // Windshield
-            cv.convex([
-                [500, 160],
-                [610, 115],
-                [990, 115],
-                [1100, 160]
-            ], '#151A21');
+            cv.roundRect(500, 110, 600, 70, 25, '#151A21');
 
             // Front bumper
             cv.roundRect(
@@ -175,19 +161,9 @@ mgu.run({
             );
 
             // Headlight housings
-            cv.convex([
-                [380, 205],
-                [640, 235],
-                [620, 275],
-                [390, 250]
-            ], '#56616E');
+            cv.roundRect(380, 205, 250, 55, 12, '#56616E');
 
-            cv.convex([
-                [1220, 205],
-                [960, 235],
-                [980, 275],
-                [1210, 250]
-            ], '#56616E');
+            cv.roundRect(970, 205, 250, 55, 12, '#56616E');
 
             // Kidney grilles
             cv.roundRect(

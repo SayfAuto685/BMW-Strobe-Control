@@ -1,13 +1,14 @@
-
 {
   "id": "bmw_strobe_control",
   "title": "BMW Strobe Control",
   "description": "BMW Strobe Control - Visual Simulator",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "vendor": "SayfAuto685",
   "loggingId": "STRB",
   "iconGlyph": "rpm",
-  "mguHmi": ["ID7"],
+  "mguHmi": [
+    "ID7"
+  ],
   "signals": {},
   "screens": [
     {
@@ -15,11 +16,18 @@
       "kind": "canvas",
       "title": "BMW Strobe Control",
       "buttons": [
-        ["BTN_START", "START DEMO"],
-        ["BTN_STOP", "STOP"],
-        ["BTN_MODE", "MODE"],
-        ["BTN_SPEED", "SPEED"],
-        ["BTN_SETTINGS", "SETTINGS"]
+        [
+          "BTN_START",
+          "START / STOP"
+        ],
+        [
+          "BTN_MODE",
+          "MODE"
+        ],
+        [
+          "BTN_SETTINGS",
+          "SETTINGS"
+        ]
       ]
     }
   ],
@@ -30,8 +38,14 @@
       "type": "choice",
       "default": "m_red",
       "options": [
-        ["m_red", "M Red"],
-        ["ice", "Ice White"]
+        [
+          "m_red",
+          "M Red"
+        ],
+        [
+          "ice",
+          "Ice White"
+        ]
       ]
     },
     {
@@ -40,12 +54,30 @@
       "type": "choice",
       "default": "alternating",
       "options": [
-        ["alternating", "Alternating"],
-        ["double", "Double Flash"],
-        ["triple", "Triple Flash"],
-        ["rapid", "Rapid Flash"],
-        ["wave", "Wave"],
-        ["custom", "Custom"]
+        [
+          "alternating",
+          "Alternating"
+        ],
+        [
+          "double",
+          "Double Flash"
+        ],
+        [
+          "triple",
+          "Triple Flash"
+        ],
+        [
+          "rapid",
+          "Rapid Flash"
+        ],
+        [
+          "wave",
+          "Wave"
+        ],
+        [
+          "custom",
+          "Custom"
+        ]
       ]
     },
     {
@@ -54,10 +86,22 @@
       "type": "choice",
       "default": "200",
       "options": [
-        ["200", "200 ms"],
-        ["300", "300 ms"],
-        ["400", "400 ms"],
-        ["500", "500 ms"]
+        [
+          "200",
+          "200 ms"
+        ],
+        [
+          "300",
+          "300 ms"
+        ],
+        [
+          "400",
+          "400 ms"
+        ],
+        [
+          "500",
+          "500 ms"
+        ]
       ]
     },
     {
@@ -66,8 +110,14 @@
       "type": "choice",
       "default": "en",
       "options": [
-        ["en", "English"],
-        ["ru", "Russian"]
+        [
+          "en",
+          "English"
+        ],
+        [
+          "ru",
+          "Russian"
+        ]
       ]
     }
   ]
