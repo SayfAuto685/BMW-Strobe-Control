@@ -1,274 +1,367 @@
-Advanced Lighting settings added
-PS C:\Users\BMW-STO\Desktop\BMW-Strobe-Control> python -m json.tool apps/bmw_strobe_control/app.json
-{
-    "id": "bmw_strobe_control",
-    "title": "BMW Strobe Control",
-    "description": "BMW Strobe Control - Advanced Lighting Simulator",
-    "version": "1.3.0",
-    "vendor": "SayfAuto685",
-    "loggingId": "STRB",
-    "iconGlyph": "rpm",
-    "mguHmi": [
-        "ID7"
+
+'use strict';
+
+const mgu = require('./kit/mgu');
+
+const MODES = [
+    'alternating',
+    'double',
+    'triple',
+    'rapid',
+    'wave',
+    'custom'
+];
+
+const INTERVALS = ['100', '200', '300', '400', '500'];
+
+const PATTERNS = {
+    alternating: [1, 0, 2, 0],
+    double:      [1, 0, 1, 0, 2, 0, 2, 0],
+    triple:      [1, 0, 1, 0, 1, 0, 2, 0, 2, 0, 2, 0],
+    rapid:       [3, 0],
+    wave:        [1, 3, 2, 0],
+    custom:      [1, 2, 3, 0, 3, 0]
+};
+
+
+const LIGHTS = [
+    'high', 'low', 'fog',
+    'drl', 'turn', 'position'
+];
+
+const PRESETS = {
+    high: ['high'],
+    low: ['low'],
+    fog: ['fog'],
+    high_fog: ['high', 'fog'],
+    low_fog: ['low', 'fog'],
+    drl: ['drl'],
+    m_show: ['drl', 'position'],
+    full: LIGHTS,
+    custom: []
+};
+
+const PRESET_KEYS = Object.keys(PRESETS);
+
+const PRESET_NAMES = [
+    'High Beam',
+    'Low Beam',
+    'Fog Lights',
+    'High + Fog',
+    'Low + Fog',
+    'Angel Eyes',
+    'M Show',
+    'Full Show',
+    'Custom'
+];
+
+const NAMES = {
+    en: [
+        'Alternating',
+        'Double Flash',
+        'Triple Flash',
+        'Rapid Flash',
+        'Wave',
+        'Custom'
     ],
-    "signals": {},
-    "screens": [
-        {
-            "name": "MAIN",
-            "kind": "canvas",
-            "title": "BMW Strobe Control",
-            "buttons": [
-                [
-                    "BTN_START",
-                    "START / STOP"
-                ],
-                [
-                    "BTN_LIGHTS",
-                    "LIGHTS"
-                ],
-                [
-                    "BTN_SETTINGS",
-                    "SETTINGS"
-                ]
-            ]
-        }
-    ],
-    "settings": [
-        {
-            "key": "theme",
-            "label": "Color Theme",
-            "type": "choice",
-            "default": "m_red",
-            "options": [
-                [
-                    "m_red",
-                    "M Red"
-                ],
-                [
-                    "ice",
-                    "Ice White"
-                ]
-            ]
-        },
-        {
-            "key": "mode",
-            "label": "Strobe Mode",
-            "type": "choice",
-            "default": "alternating",
-            "options": [
-                [
-                    "alternating",
-                    "Alternating"
-                ],
-                [
-                    "double",
-                    "Double Flash"
-                ],
-                [
-                    "triple",
-                    "Triple Flash"
-                ],
-                [
-                    "rapid",
-                    "Rapid Flash"
-                ],
-                [
-                    "wave",
-                    "Wave"
-                ],
-                [
-                    "custom",
-                    "Custom"
-                ]
-            ]
-        },
-        {
-            "key": "interval",
-            "label": "Flash Interval",
-            "type": "choice",
-            "default": "100",
-            "options": [
-                [
-                    "100",
-                    "100 ms"
-                ],
-                [
-                    "200",
-                    "200 ms"
-                ],
-                [
-                    "300",
-                    "300 ms"
-                ],
-                [
-                    "400",
-                    "400 ms"
-                ],
-                [
-                    "500",
-                    "500 ms"
-                ]
-            ]
-        },
-        {
-            "key": "language",
-            "label": "Language",
-            "type": "choice",
-            "default": "en",
-            "options": [
-                [
-                    "en",
-                    "English"
-                ],
-                [
-                    "ru",
-                    "Russian"
-                ]
-            ]
-        },
-        {
-            "key": "lighting",
-            "label": "Light Combination",
-            "type": "choice",
-            "default": "high",
-            "options": [
-                [
-                    "high",
-                    "High Beam"
-                ],
-                [
-                    "low",
-                    "Low Beam"
-                ],
-                [
-                    "fog",
-                    "Fog Lights"
-                ],
-                [
-                    "high_fog",
-                    "High + Fog"
-                ],
-                [
-                    "low_fog",
-                    "Low + Fog"
-                ],
-                [
-                    "drl",
-                    "Angel Eyes"
-                ],
-                [
-                    "m_show",
-                    "M Show"
-                ],
-                [
-                    "full",
-                    "Full Show"
-                ],
-                [
-                    "custom",
-                    "Custom"
-                ]
-            ]
-        },
-        {
-            "key": "high",
-            "label": "Custom: High Beam",
-            "type": "choice",
-            "default": "off",
-            "options": [
-                [
-                    "off",
-                    "OFF"
-                ],
-                [
-                    "on",
-                    "ON"
-                ]
-            ]
-        },
-        {
-            "key": "low",
-            "label": "Custom: Low Beam",
-            "type": "choice",
-            "default": "off",
-            "options": [
-                [
-                    "off",
-                    "OFF"
-                ],
-                [
-                    "on",
-                    "ON"
-                ]
-            ]
-        },
-        {
-            "key": "fog",
-            "label": "Custom: Fog Lights",
-            "type": "choice",
-            "default": "off",
-            "options": [
-                [
-                    "off",
-                    "OFF"
-                ],
-                [
-                    "on",
-                    "ON"
-                ]
-            ]
-        },
-        {
-            "key": "drl",
-            "label": "Custom: Daytime Lights",
-            "type": "choice",
-            "default": "off",
-            "options": [
-                [
-                    "off",
-                    "OFF"
-                ],
-                [
-                    "on",
-                    "ON"
-                ]
-            ]
-        },
-        {
-            "key": "turn",
-            "label": "Custom: Turn Signals",
-            "type": "choice",
-            "default": "off",
-            "options": [
-                [
-                    "off",
-                    "OFF"
-                ],
-                [
-                    "on",
-                    "ON"
-                ]
-            ]
-        },
-        {
-            "key": "position",
-            "label": "Custom: Position Lights",
-            "type": "choice",
-            "default": "off",
-                [
-                    "OFF"
-                ],
-                [
-                    "on",
-                    "ON"
-                ]
-            ]
-        }
+    ru: [
+        'Попеременный',
+        'Двойной',
+        'Тройной',
+        'Быстрый',
+        'Волна',
+        'Пользовательский'
     ]
-}
-PS C:\Users\BMW-STO\Desktop\BMW-Strobe-Control> python kit/tools/build.py --language en --preview-only bmw_strobe_control
-bmw_strobe_control 1.3.0: offline preview in C:\Users\BMW-STO\Desktop\BMW-Strobe-Control\dist\bmw_strobe_control (NO SDK, NOT INSTALLABLE)
-PS C:\Users\BMW-STO\Desktop\BMW-Strobe-Control> git diff --stat
- apps/bmw_strobe_control/app.json | 148 +++++++++++++++++++++++++++++++++++++--
- 1 file changed, 144 insertions(+), 4 deletions(-)
-PS C:\Users\BMW-STO\Desktop\BMW-Strobe-Control> 
+};
+
+mgu.run({
+    async start(ctx) {
+
+        let running = false;
+        let startedAt = 0;
+
+        function mode() {
+            const value = ctx.settings.get('mode');
+            return MODES.indexOf(value) >= 0
+                ? value : MODES[0];
+        }
+
+        function interval() {
+            const value = String(ctx.settings.get('interval'));
+            return INTERVALS.indexOf(value) >= 0
+                ? Number(value) : 200;
+        }
+
+
+        function preset() {
+            const value = ctx.settings.get('lighting');
+            return PRESET_KEYS.indexOf(value) >= 0
+                ? value : 'high';
+        }
+
+        function selectedLights() {
+            if (preset() === 'custom') {
+                return LIGHTS.filter(
+                    key => ctx.settings.get(key) === 'on'
+                );
+            }
+
+            return PRESETS[preset()];
+        }
+
+        function stop() {
+            running = false;
+            startedAt = 0;
+        }
+
+        ctx.ui.onClick('BTN_START', () => {
+            if (!running && selectedLights().length === 0) {
+                return;
+            }
+
+            running = !running;
+            startedAt = running ? Date.now() : 0;
+        });
+
+        ctx.ui.onClick('BTN_STOP', stop);
+
+        ctx.ui.onClick('BTN_LIGHTS', () => {
+            const index = PRESET_KEYS.indexOf(preset());
+
+            ctx.settings.set(
+                'lighting',
+                PRESET_KEYS[(index + 1) % PRESET_KEYS.length]
+            );
+
+            if (selectedLights().length === 0) {
+                stop();
+            }
+
+            startedAt = Date.now();
+        });
+
+        ctx.ui.onClick('BTN_SPEED', () => {
+            const index = INTERVALS.indexOf(
+                String(interval())
+            );
+
+            ctx.settings.set(
+                'interval',
+                INTERVALS[(index + 1) % INTERVALS.length]
+            );
+
+            startedAt = Date.now();
+        });
+
+        ctx.ui.onVisible((name, visible) => {
+            if (name === 'MAIN' && !visible) {
+                stop();
+            }
+        });
+
+        ctx.app.on('shutdown', stop);
+
+        ctx.loop('MAIN', 10, () => {
+
+            const t = ctx.theme();
+            const ru = ctx.settings.get('language') === 'ru';
+
+            const selectedMode = mode();
+            const selectedInterval = interval();
+            const pattern = PATTERNS[selectedMode];
+
+            const frame = running
+                ? Math.floor(
+                    (Date.now() - startedAt) / selectedInterval
+                ) % pattern.length
+                : 0;
+
+            const state = running ? pattern[frame] : 0;
+
+            const left = (state & 1) !== 0;
+            const right = (state & 2) !== 0;
+
+            const cv = ctx.canvas(1600, 520).clear(t.bg);
+
+            const selected = selectedLights();
+
+            function lamp(key, side, color) {
+                if (selected.indexOf(key) < 0) {
+                    return '#252A31';
+                }
+
+                if (!running) {
+                    return '#526778';
+                }
+
+                return side ? color : '#252A31';
+            }
+
+            // BMW M colors
+            cv.fillRect(45, 28, 18, 42, '#79C9FF');
+            cv.fillRect(68, 28, 18, 42, '#2457B5');
+            cv.fillRect(91, 28, 18, 42, '#E52942');
+
+            cv.text(
+                'ADVANCED LIGHTING',
+                130, 60, 42, t.text,
+                { font: 'bold' }
+            );
+
+            // Status
+            cv.roundRect(
+                1210, 20, 340, 65, 12, '#242830'
+            );
+
+            cv.text(
+                running ? 'DEMO ON' : 'DEMO OFF',
+                1380, 61, 30,
+                running ? '#42C987' : '#A0A6AF',
+                { align: 'center', font: 'bold' }
+            );
+
+            // Vehicle body
+            cv.roundRect(350, 160, 900, 160, 35, '#343A44');
+
+            // Windshield
+            cv.roundRect(500, 110, 600, 70, 25, '#151A21');
+
+            // Front bumper
+            cv.roundRect(
+                350, 255, 900, 100, 22, '#242932'
+            );
+
+            // Headlight housings
+            cv.roundRect(380, 205, 250, 55, 12, '#56616E');
+
+            cv.roundRect(970, 205, 250, 55, 12, '#56616E');
+
+            // Kidney grilles
+            cv.roundRect(
+                660, 220, 125, 100, 18, '#080A0D'
+            );
+
+            cv.roundRect(
+                815, 220, 125, 100, 18, '#080A0D'
+            );
+
+            for (let i = 0; i < 7; i++) {
+                cv.fillRect(
+                    674 + i * 15, 232, 5, 76, '#454B55'
+                );
+
+                cv.fillRect(
+                    829 + i * 15, 232, 5, 76, '#454B55'
+                );
+            }
+
+
+            // Individual light simulation
+
+            for (let i = 0; i < 2; i++) {
+                const side = i === 0 ? left : right;
+                const x = i === 0 ? 380 : 970;
+
+                cv.roundRect(
+                    x, 205, 250, 55, 12, '#10151C'
+                );
+
+                cv.circle(
+                    x + 65, 233, 17,
+                    lamp('high', side, '#EAF8FF')
+                );
+
+                cv.circle(
+                    x + 180, 233, 17,
+                    lamp('low', side, '#D7ECFF')
+                );
+
+                cv.fillRect(
+                    x + 15, 209, 220, 5,
+                    lamp('drl', side, '#FFFFFF')
+                );
+
+                cv.fillRect(
+                    x + 15, 251, 80, 6,
+                    lamp('turn', side, '#FFAD32')
+                );
+
+                cv.roundRect(
+                    x + 25, 290, 110, 25, 8,
+                    lamp('fog', side, '#FFF5D6')
+                );
+
+                cv.fillRect(
+                    x + 155, 300, 75, 8,
+                    lamp('position', side, '#FFFFFF')
+                );
+            }
+
+            const labels = [
+                'HIGH', 'LOW', 'FOG',
+                'DRL', 'TURN', 'POSITION'
+            ];
+
+            LIGHTS.forEach((key, index) => {
+                const x = 40 + index * 255;
+                const enabled = selected.indexOf(key) >= 0;
+
+                cv.roundRect(
+                    x, 360, 245, 40, 8,
+                    enabled ? '#234735' : '#242830'
+                );
+
+                cv.text(
+                    labels[index],
+                    x + 122, 386, 22,
+                    enabled ? '#73E2A0' : t.dim,
+                    { align: 'center', font: 'label' }
+                );
+            });
+
+            cv.text(
+                PRESET_NAMES[PRESET_KEYS.indexOf(preset())],
+                800, 135, 30, t.text,
+                { align: 'center', font: 'bold' }
+            );
+
+            // Mode information
+            cv.roundRect(
+                40, 410, 740, 85, 12, '#242830'
+            );
+
+            cv.text(
+                ru ? 'РЕЖИМ' : 'MODE',
+                65, 439, 20, t.dim,
+                { font: 'label' }
+            );
+
+            cv.text(
+                NAMES[ru ? 'ru' : 'en'][
+                    MODES.indexOf(selectedMode)
+                ],
+                65, 478, 32, t.text,
+                { font: 'bold' }
+            );
+
+            // Interval information
+            cv.roundRect(
+                800, 410, 760, 85, 12, '#242830'
+            );
+
+            cv.text(
+                ru ? 'ИНТЕРВАЛ' : 'INTERVAL',
+                825, 439, 20, t.dim,
+                { font: 'label' }
+            );
+
+            cv.text(
+                selectedInterval + ' ms',
+                825, 478, 32, t.text,
+                { font: 'bold' }
+            );
+
+            return ctx.ui.image('MAIN_GFX', cv);
+        });
+    }
+});
