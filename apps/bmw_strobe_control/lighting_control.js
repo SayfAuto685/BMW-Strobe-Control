@@ -86,9 +86,17 @@ class LightingControl {
             Date.now() - this.speedUpdatedAt < 1000;
     }
 
+    bindAdapter(adapter) {
+        this.adapter = adapter;
+    }
+
     stop() {
         this.running = false;
         this.status = 'stopped';
+
+        if (this.adapter) {
+            this.adapter.restore();
+        }
     }
 
     getStatus() {
