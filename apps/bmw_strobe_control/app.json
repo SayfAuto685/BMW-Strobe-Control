@@ -2,7 +2,7 @@
   "id": "bmw_strobe_control",
   "title": "BMW Strobe Control",
   "description": "BMW Strobe Control - Advanced Lighting Simulator",
-  "version": "1.4.0",
+  "version": "1.4.1",
   "vendor": "SayfAuto685",
   "loggingId": "STRB",
   "iconGlyph": "rpm",
@@ -27,63 +27,6 @@
         [
           "BTN_SETTINGS",
           "SETTINGS"
-        ]
-      ]
-    },
-    {
-      "name": "FAVORITES",
-      "kind": "list",
-      "title": "Favorites",
-      "items": [
-        [
-          "text",
-          "FAV_COUNT",
-          "Saved presets"
-        ],
-        [
-          "text",
-          "FAV_NAME",
-          "No presets"
-        ],
-        [
-          "text",
-          "FAV_INFO",
-          "-"
-        ],
-        [
-          "button",
-          "FAV_PREV",
-          "Previous"
-        ],
-        [
-          "button",
-          "FAV_NEXT",
-          "Next"
-        ],
-        [
-          "button",
-          "FAV_SAVE",
-          "Save current preset"
-        ],
-        [
-          "button",
-          "FAV_LOAD",
-          "Load preset"
-        ],
-        [
-          "button",
-          "FAV_RENAME",
-          "Rename preset"
-        ],
-        [
-          "button",
-          "FAV_DELETE",
-          "Delete preset"
-        ],
-        [
-          "button",
-          "FAV_BACK",
-          "Back"
         ]
       ]
     }

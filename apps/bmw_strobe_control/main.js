@@ -119,6 +119,7 @@ mgu.run({
                 return;
             }
 
+            if (favoritesPage) return;
             running = !running;
             startedAt = running ? Date.now() : 0;
         });
@@ -160,7 +161,8 @@ mgu.run({
         });
 
 
-        // Favorites manager
+
+        // Favorites Canvas
 
         const MAX_FAVORITES = 20;
 
@@ -178,6 +180,7 @@ mgu.run({
         ).slice(0, MAX_FAVORITES);
 
         let favoriteIndex = 0;
+        let favoritesPage = false;
         let pendingDelete = false;
 
         function persistFavorites() {
@@ -188,68 +191,20 @@ mgu.run({
             return favorites[favoriteIndex] || null;
         }
 
-        async function refreshFavorites() {
-
-            const f = currentFavorite();
-
-            await ctx.ui.text(
-                'FAV_COUNT',
-                'Saved: ' + favorites.length + ' / 20'
-            );
-
-            await ctx.ui.text(
-                'FAV_NAME',
-                f ? (favoriteIndex + 1) + '. ' + f.name
-                  : 'No saved presets'
-            );
-
-            await ctx.ui.text(
-                'FAV_INFO',
-                f ? f.lights.join(' + ').toUpperCase()
-                    + ' | ' + f.mode
-                    + ' | ' + f.interval + ' ms'
-                  : '-'
-            );
-
-            await ctx.ui.text(
-                'FAV_DELETE',
-                pendingDelete
-                    ? 'Confirm delete'
-                    : 'Delete preset'
-            );
-
-            await ctx.ui.enabled(
-                'FAV_SAVE',
-                favorites.length < MAX_FAVORITES
-            );
-
-            await ctx.ui.enabled('FAV_LOAD', !!f);
-            await ctx.ui.enabled('FAV_DELETE', !!f);
-            await ctx.ui.enabled('FAV_PREV', favorites.length > 1);
-            await ctx.ui.enabled('FAV_NEXT', favorites.length > 1);
-            await ctx.ui.enabled('FAV_RENAME', false);
-        }
-
-        ctx.ui.onClick('BTN_FAVORITES', async () => {
+        function toggleFavorites() {
             stop();
             pendingDelete = false;
-            await ctx.ui.open('FAVORITES');
-            await refreshFavorites();
-        });
+            favoritesPage = !favoritesPage;
+        }
 
-        ctx.ui.onClick('FAV_SAVE', async () => {
-
+        function saveFavorite() {
             pendingDelete = false;
 
-            if (favorites.length >= MAX_FAVORITES) {
-                return;
-            }
+            if (favorites.length >= MAX_FAVORITES) return;
 
             const lights = selectedLights().slice();
 
-            if (!lights.length) {
-                return;
-            }
+            if (!lights.length) return;
 
             let number = 1;
 
@@ -267,46 +222,25 @@ mgu.run({
             });
 
             favoriteIndex = favorites.length - 1;
-
             persistFavorites();
+        }
 
-            await refreshFavorites();
-        });
-
-        ctx.ui.onClick('FAV_PREV', async () => {
-
+        function moveFavorite(direction) {
             pendingDelete = false;
 
             if (!favorites.length) return;
 
             favoriteIndex = (
-                favoriteIndex + favorites.length - 1
+                favoriteIndex + direction + favorites.length
             ) % favorites.length;
+        }
 
-            await refreshFavorites();
-        });
-
-        ctx.ui.onClick('FAV_NEXT', async () => {
-
-            pendingDelete = false;
-
-            if (!favorites.length) return;
-
-            favoriteIndex = (
-                favoriteIndex + 1
-            ) % favorites.length;
-
-            await refreshFavorites();
-        });
-
-        ctx.ui.onClick('FAV_LOAD', async () => {
-
+        function loadFavorite() {
             const f = currentFavorite();
 
             if (!f) return;
 
             stop();
-            pendingDelete = false;
 
             LIGHTS.forEach(key => {
                 ctx.settings.set(
@@ -318,21 +252,17 @@ mgu.run({
 
             ctx.settings.set('lighting', 'custom');
             ctx.settings.set('mode', f.mode);
-            ctx.settings.set(
-                'interval',
-                String(f.interval)
-            );
+            ctx.settings.set('interval', String(f.interval));
 
-            await ctx.ui.close('FAVORITES');
-        });
+            favoritesPage = false;
+            pendingDelete = false;
+        }
 
-        ctx.ui.onClick('FAV_DELETE', async () => {
-
+        function deleteFavorite() {
             if (!currentFavorite()) return;
 
             if (!pendingDelete) {
                 pendingDelete = true;
-                await refreshFavorites();
                 return;
             }
 
@@ -340,33 +270,125 @@ mgu.run({
 
             favoriteIndex = Math.max(
                 0,
-                Math.min(
-                    favoriteIndex,
-                    favorites.length - 1
-                )
+                Math.min(favoriteIndex, favorites.length - 1)
             );
 
             pendingDelete = false;
-
             persistFavorites();
+        }
 
-            await refreshFavorites();
-        });
+        ctx.ui.onClick('BTN_FAVORITES', toggleFavorites);
 
-        ctx.ui.onClick('FAV_BACK', async () => {
-            pendingDelete = false;
-            await ctx.ui.close('FAVORITES');
-        });
+        function drawFavorites() {
+            const t = ctx.theme();
+            const ru = ctx.settings.get('language') === 'ru';
+            const cv = ctx.canvas(1600, 520).clear(t.bg);
+            const f = currentFavorite();
 
-        ctx.ui.onVisible((name, visible) => {
-            if (name === 'FAVORITES' && !visible) {
-                pendingDelete = false;
+            cv.fillRect(45, 28, 18, 42, '#79C9FF');
+            cv.fillRect(68, 28, 18, 42, '#2457B5');
+            cv.fillRect(91, 28, 18, 42, '#E52942');
+
+            cv.text(
+                ru ? '?????????' : 'FAVORITES',
+                130, 60, 42, t.text,
+                {font: 'bold'}
+            );
+
+            cv.text(
+                favorites.length + ' / 20',
+                1500, 60, 32, t.dim,
+                {align: 'right'}
+            );
+
+            cv.roundRect(
+                40, 100, 1520, 155, 15, '#242830'
+            );
+
+            cv.text(
+                f ? (favoriteIndex + 1) + '. ' + f.name
+                  : (ru ? '??? ????????' : 'No presets'),
+                800, 160, 40, t.text,
+                {align: 'center', font: 'bold'}
+            );
+
+            cv.text(
+                f ? f.lights.join(' + ').toUpperCase()
+                    + ' | ' + f.mode
+                    + ' | ' + f.interval + ' ms'
+                  : (ru ? '????????? ??????????'
+                        : 'Save your current preset'),
+                800, 215, 28, t.dim,
+                {align: 'center'}
+            );
+
+            function button(key, label, x, y, color, fn, enabled) {
+                cv.roundRect(
+                    x, y, 490, 85, 12,
+                    enabled ? color : '#20242A'
+                );
+
+                cv.text(
+                    label, x + 245, y + 53, 30,
+                    enabled ? '#FFFFFF' : '#666B73',
+                    {align: 'center', font: 'label'}
+                );
+
+                if (enabled) {
+                    cv.target(x, y, 490, 85, fn, key, 12);
+                }
             }
-        });
+
+            button(
+                'prev', ru ? '?????' : 'PREVIOUS',
+                40, 280, '#303B49',
+                () => moveFavorite(-1),
+                favorites.length > 1
+            );
+
+            button(
+                'save', ru ? '?????????' : 'SAVE',
+                555, 280, '#234735',
+                saveFavorite,
+                favorites.length < MAX_FAVORITES
+                    && selectedLights().length > 0
+            );
+
+            button(
+                'next', ru ? '?????' : 'NEXT',
+                1070, 280, '#303B49',
+                () => moveFavorite(1),
+                favorites.length > 1
+            );
+
+            button(
+                'load', ru ? '?????????' : 'LOAD',
+                40, 390, '#2457B5',
+                loadFavorite, !!f
+            );
+
+            button(
+                'delete',
+                pendingDelete
+                    ? (ru ? '???????????' : 'CONFIRM')
+                    : (ru ? '???????' : 'DELETE'),
+                555, 390, '#842D38',
+                deleteFavorite, !!f
+            );
+
+            button(
+                'back', ru ? '?????' : 'BACK',
+                1070, 390, '#303B49',
+                toggleFavorites, true
+            );
+
+            return ctx.ui.image('MAIN_GFX', cv);
+        }
 
         ctx.app.on('shutdown', stop);
 
         ctx.loop('MAIN', 10, () => {
+            if (favoritesPage) return drawFavorites();
 
             const t = ctx.theme();
             const ru = ctx.settings.get('language') === 'ru';
