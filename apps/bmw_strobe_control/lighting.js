@@ -281,3 +281,29 @@ Lighting.prototype.readModule = async function(address, isActive) {
     return module;
 };
 
+
+Lighting.prototype.readChannels = async function(address) {
+    const unit = this.modules.find(
+        item => item.address === address
+    );
+
+    if (!unit || unit.profile !== 'FLM02') {
+        return null;
+    }
+
+    const link = this.vehicle.link;
+
+    if (!link.ready || !link.available) {
+        return null;
+    }
+
+    const { decodeChannels } = require('./flm02_channels');
+
+    const reply = await link.read(
+        address,
+        0xD6DB,
+        2000
+    );
+
+    return decodeChannels(reply);
+};

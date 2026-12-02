@@ -4,6 +4,8 @@
 const mgu = require('./kit/mgu');
 const Vehicle = require('./vehicle');
 const Lighting = require('./lighting');
+const LightingControl = require('./lighting_control');
+const FLM02Adapter = require('./flm02_adapter');
 
 const MODES = [
     'alternating',
@@ -67,17 +69,25 @@ const NAMES = {
         'Custom'
     ],
     ru: [
-        'Попеременный',
-        'Двойной',
-        'Тройной',
-        'Быстрый',
-        'Волна',
-        'Пользовательский'
+        'Р СџР С•Р С—Р ВµРЎР‚Р ВµР СР ВµР Р…Р Р…РЎвЂ№Р в„–',
+        'Р вЂќР Р†Р С•Р в„–Р Р…Р С•Р в„–',
+        'Р СћРЎР‚Р С•Р в„–Р Р…Р С•Р в„–',
+        'Р вЂРЎвЂ№РЎРѓРЎвЂљРЎР‚РЎвЂ№Р в„–',
+        'Р вЂ™Р С•Р В»Р Р…Р В°',
+        'Р СџР С•Р В»РЎРЉР В·Р С•Р Р†Р В°РЎвЂљР ВµР В»РЎРЉРЎРѓР С”Р С‘Р в„–'
     ]
 };
 
 mgu.run({
     async start(ctx) {
+
+        const lightingControl = new LightingControl(ctx);
+        const flm02Adapter = new FLM02Adapter(ctx);
+        lightingControl.startWatchdog();
+
+        lightingControl.init().catch((e) => {
+            ctx.log.warn('Lighting control: ' + String(e));
+        });
 
         let running = false;
         let startedAt = 0;
@@ -125,6 +135,9 @@ mgu.run({
         function stop() {
             running = false;
             startedAt = 0;
+
+            lightingControl.stop();
+            flm02Adapter.restore();
         }
 
         ctx.ui.onClick('BTN_START', () => {
@@ -133,8 +146,13 @@ mgu.run({
             }
 
             if (favoritesPage || vehiclePage) return;
-            running = !running;
-            startedAt = running ? Date.now() : 0;
+            if (running) {
+                stop();
+                return;
+            }
+
+            running = true;
+            startedAt = Date.now();
         });
 
         ctx.ui.onClick('BTN_STOP', stop);
@@ -306,7 +324,7 @@ mgu.run({
             cv.fillRect(91, 28, 18, 42, '#E52942');
 
             cv.text(
-                ru ? 'ИЗБРАННОЕ' : 'FAVORITES',
+                ru ? 'Р ВР вЂ”Р вЂР В Р С’Р СњР СњР С›Р вЂў' : 'FAVORITES',
                 130, 60, 42, t.text,
                 {font: 'bold'}
             );
@@ -323,7 +341,7 @@ mgu.run({
 
             cv.text(
                 f ? (favoriteIndex + 1) + '. ' + f.name
-                  : (ru ? 'Нет пресетов' : 'No presets'),
+                  : (ru ? 'Р СњР ВµРЎвЂљ Р С—РЎР‚Р ВµРЎРѓР ВµРЎвЂљР С•Р Р†' : 'No presets'),
                 800, 160, 40, t.text,
                 {align: 'center', font: 'bold'}
             );
@@ -332,7 +350,7 @@ mgu.run({
                 f ? f.lights.join(' + ').toUpperCase()
                     + ' | ' + f.mode
                     + ' | ' + f.interval + ' ms'
-                  : (ru ? 'Сохраните комбинацию'
+                  : (ru ? 'Р РЋР С•РЎвЂ¦РЎР‚Р В°Р Р…Р С‘РЎвЂљР Вµ Р С”Р С•Р СР В±Р С‘Р Р…Р В°РЎвЂ Р С‘РЎР‹'
                         : 'Save your current preset'),
                 800, 215, 28, t.dim,
                 {align: 'center'}
@@ -356,14 +374,14 @@ mgu.run({
             }
 
             button(
-                'prev', ru ? 'НАЗАД' : 'PREVIOUS',
+                'prev', ru ? 'Р СњР С’Р вЂ”Р С’Р вЂќ' : 'PREVIOUS',
                 40, 280, '#303B49',
                 () => moveFavorite(-1),
                 favorites.length > 1
             );
 
             button(
-                'save', ru ? 'СОХРАНИТЬ' : 'SAVE',
+                'save', ru ? 'Р РЋР С›Р ТђР В Р С’Р СњР ВР СћР В¬' : 'SAVE',
                 555, 280, '#234735',
                 saveFavorite,
                 favorites.length < MAX_FAVORITES
@@ -371,14 +389,14 @@ mgu.run({
             );
 
             button(
-                'next', ru ? 'ДАЛЕЕ' : 'NEXT',
+                'next', ru ? 'Р вЂќР С’Р вЂєР вЂўР вЂў' : 'NEXT',
                 1070, 280, '#303B49',
                 () => moveFavorite(1),
                 favorites.length > 1
             );
 
             button(
-                'load', ru ? 'ЗАГРУЗИТЬ' : 'LOAD',
+                'load', ru ? 'Р вЂ”Р С’Р вЂњР В Р Р€Р вЂ”Р ВР СћР В¬' : 'LOAD',
                 40, 390, '#2457B5',
                 loadFavorite, !!f
             );
@@ -386,14 +404,14 @@ mgu.run({
             button(
                 'delete',
                 pendingDelete
-                    ? (ru ? 'ПОДТВЕРДИТЬ' : 'CONFIRM')
-                    : (ru ? 'УДАЛИТЬ' : 'DELETE'),
+                    ? (ru ? 'Р СџР С›Р вЂќР СћР вЂ™Р вЂўР В Р вЂќР ВР СћР В¬' : 'CONFIRM')
+                    : (ru ? 'Р Р€Р вЂќР С’Р вЂєР ВР СћР В¬' : 'DELETE'),
                 555, 390, '#842D38',
                 deleteFavorite, !!f
             );
 
             button(
-                'back', ru ? 'ВЫХОД' : 'BACK',
+                'back', ru ? 'Р вЂ™Р В«Р ТђР С›Р вЂќ' : 'BACK',
                 1070, 390, '#303B49',
                 toggleFavorites, true
             );
@@ -428,6 +446,7 @@ mgu.run({
             stop();
             scanBusy = true;
             scanStatus = 'scanning';
+            flm02Adapter.stop();
             scanUnits = [];
             scanError = '';
 
@@ -452,6 +471,12 @@ mgu.run({
                 if (generation !== scanGeneration) return;
 
                 scanUnits = Array.isArray(units) ? units : [];
+
+                const detected = flm02Adapter.init(scanUnits);
+
+                ctx.log.info(
+                    'FLM02 detected: ' + detected
+                );
                 scanStatus = vehicle.status;
                 scanError = vehicle.error || '';
 
@@ -510,6 +535,24 @@ mgu.run({
                         () => vehiclePage && lightingPage &&
                             generation === lightingGeneration
                     );
+
+                    if (generation !== lightingGeneration) break;
+                    if (!vehiclePage || !lightingPage) break;
+
+                    if (module.profile === 'FLM02') {
+                        const channels = await current.readChannels(
+                            module.address
+                        );
+
+                        if (generation !== lightingGeneration) break;
+                        if (!vehiclePage || !lightingPage) break;
+
+                        module.channels = channels;
+                        ctx.log.info(
+                            'FLM02 channels: ' +
+                            (channels ? channels.length : 'no data')
+                        );
+                    }
                 }
             } catch (e) {
                 ctx.log.error('Lighting diagnostics', e);
@@ -812,6 +855,9 @@ mgu.run({
         }
 
         ctx.app.on('shutdown', () => {
+            lightingControl.stopWatchdog();
+            flm02Adapter.stop();
+            lightingControl.stop();
             stop();
             closeVehicle();
         });
@@ -1006,7 +1052,7 @@ mgu.run({
             );
 
             cv.text(
-                ru ? 'РЕЖИМ' : 'MODE',
+                ru ? 'Р В Р вЂўР вЂ“Р ВР Сљ' : 'MODE',
                 65, 439, 20, t.dim,
                 { font: 'label' }
             );
@@ -1025,7 +1071,7 @@ mgu.run({
             );
 
             cv.text(
-                ru ? 'ИНТЕРВАЛ' : 'INTERVAL',
+                ru ? 'Р ВР СњР СћР вЂўР В Р вЂ™Р С’Р вЂє' : 'INTERVAL',
                 825, 439, 20, t.dim,
                 { font: 'label' }
             );

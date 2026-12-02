@@ -1,283 +1,287 @@
 {
-  "id": "bmw_strobe_control",
-  "title": "BMW Strobe Control",
-  "description": "BMW Strobe Control - Advanced Lighting Simulator",
-  "version": "1.5.1",
-  "vendor": "SayfAuto685",
-  "loggingId": "STRB",
-  "iconGlyph": "rpm",
-  "mguHmi": [
-    "ID7"
-  ],
-  "signals": {
-    "com.harman.infotainment.systemfunctions.tasu.tasu.InternalTasu": {
-      "_instances": "SystemFunctionsInternalTasuInst1",
-      "_methods": [
-        "sendTasuRequest"
-      ],
-      "_broadcasts": [
-        "sendTasuResponse"
-      ],
-      "_optional": "Vehicle detection"
-    }
-  },
-  "screens": [
-    {
-      "name": "MAIN",
-      "kind": "canvas",
-      "title": "BMW Strobe Control",
-      "buttons": [
-        [
-          "BTN_START",
-          "START / STOP"
-        ],
-        [
-          "BTN_LIGHTS",
-          "LIGHTS"
-        ],
-        [
-          "BTN_FAVORITES",
-          "FAVORITES"
-        ],
-        [
-          "BTN_SETTINGS",
-          "SETTINGS"
-        ]
-      ]
-    }
-  ],
-  "settings": [
-    {
-      "key": "theme",
-      "label": "Color Theme",
-      "type": "choice",
-      "default": "m_red",
-      "options": [
-        [
-          "m_red",
-          "M Red"
-        ],
-        [
-          "ice",
-          "Ice White"
-        ]
-      ]
-    },
-    {
-      "key": "mode",
-      "label": "Strobe Mode",
-      "type": "choice",
-      "default": "alternating",
-      "options": [
-        [
-          "alternating",
-          "Alternating"
-        ],
-        [
-          "double",
-          "Double Flash"
-        ],
-        [
-          "triple",
-          "Triple Flash"
-        ],
-        [
-          "rapid",
-          "Rapid Flash"
-        ],
-        [
-          "wave",
-          "Wave"
-        ],
-        [
-          "custom",
-          "Custom"
-        ]
-      ]
-    },
-    {
-      "key": "interval",
-      "label": "Flash Interval",
-      "type": "choice",
-      "default": "100",
-      "options": [
-        [
-          "100",
-          "100 ms"
-        ],
-        [
-          "200",
-          "200 ms"
-        ],
-        [
-          "300",
-          "300 ms"
-        ],
-        [
-          "400",
-          "400 ms"
-        ],
-        [
-          "500",
-          "500 ms"
-        ]
-      ]
-    },
-    {
-      "key": "language",
-      "label": "Language",
-      "type": "choice",
-      "default": "en",
-      "options": [
-        [
-          "en",
-          "English"
-        ],
-        [
-          "ru",
-          "Russian"
-        ]
-      ]
-    },
-    {
-      "key": "lighting",
-      "label": "Light Combination",
-      "type": "choice",
-      "default": "high",
-      "options": [
-        [
-          "high",
-          "High Beam"
-        ],
-        [
-          "low",
-          "Low Beam"
-        ],
-        [
-          "fog",
-          "Fog Lights"
-        ],
-        [
-          "high_fog",
-          "High + Fog"
-        ],
-        [
-          "low_fog",
-          "Low + Fog"
-        ],
-        [
-          "drl",
-          "Angel Eyes"
-        ],
-        [
-          "m_show",
-          "M Show"
-        ],
-        [
-          "full",
-          "Full Show"
-        ],
-        [
-          "custom",
-          "Custom"
-        ]
-      ]
-    },
-    {
-      "key": "high",
-      "label": "Custom: High Beam",
-      "type": "choice",
-      "default": "off",
-      "options": [
-        [
-          "off",
-          "OFF"
-        ],
-        [
-          "on",
-          "ON"
-        ]
-      ]
-    },
-    {
-      "key": "low",
-      "label": "Custom: Low Beam",
-      "type": "choice",
-      "default": "off",
-      "options": [
-        [
-          "off",
-          "OFF"
-        ],
-        [
-          "on",
-          "ON"
-        ]
-      ]
-    },
-    {
-      "key": "fog",
-      "label": "Custom: Fog Lights",
-      "type": "choice",
-      "default": "off",
-      "options": [
-        [
-          "off",
-          "OFF"
-        ],
-        [
-          "on",
-          "ON"
-        ]
-      ]
-    },
-    {
-      "key": "drl",
-      "label": "Custom: Daytime Lights",
-      "type": "choice",
-      "default": "off",
-      "options": [
-        [
-          "off",
-          "OFF"
-        ],
-        [
-          "on",
-          "ON"
-        ]
-      ]
-    },
-    {
-      "key": "turn",
-      "label": "Custom: Turn Signals",
-      "type": "choice",
-      "default": "off",
-      "options": [
-        [
-          "off",
-          "OFF"
-        ],
-        [
-          "on",
-          "ON"
-        ]
-      ]
-    },
-    {
-      "key": "position",
-      "label": "Custom: Position Lights",
-      "type": "choice",
-      "default": "off",
-      "options": [
-        [
-          "off",
-          "OFF"
-        ],
-        [
-          "on",
-          "ON"
-        ]
-      ]
-    }
-  ]
+    "id":  "bmw_strobe_control",
+    "title":  "BMW Strobe Control",
+    "description":  "BMW Strobe Control - Advanced Lighting Simulator",
+    "version":  "1.5.1",
+    "vendor":  "SayfAuto685",
+    "loggingId":  "STRB",
+    "iconGlyph":  "rpm",
+    "mguHmi":  [
+                   "ID7"
+               ],
+    "signals":  {
+                    "com.harman.infotainment.systemfunctions.tasu.tasu.InternalTasu":  {
+                                                                                           "_instances":  "SystemFunctionsInternalTasuInst1",
+                                                                                           "_methods":  [
+                                                                                                            "sendTasuRequest"
+                                                                                                        ],
+                                                                                           "_broadcasts":  [
+                                                                                                               "sendTasuResponse"
+                                                                                                           ],
+                                                                                           "_optional":  "Vehicle detection"
+                                                                                       },
+                    "de.bmw.infotainment.vehicle.Vehicle2":  {
+                                                                 "_optional":  "Vehicle speed monitoring",
+                                                                 "statusCarSpeed2":  "rs"
+                                                             }
+                },
+    "screens":  [
+                    {
+                        "name":  "MAIN",
+                        "kind":  "canvas",
+                        "title":  "BMW Strobe Control",
+                        "buttons":  [
+                                        [
+                                            "BTN_START",
+                                            "START / STOP"
+                                        ],
+                                        [
+                                            "BTN_LIGHTS",
+                                            "LIGHTS"
+                                        ],
+                                        [
+                                            "BTN_FAVORITES",
+                                            "FAVORITES"
+                                        ],
+                                        [
+                                            "BTN_SETTINGS",
+                                            "SETTINGS"
+                                        ]
+                                    ]
+                    }
+                ],
+    "settings":  [
+                     {
+                         "key":  "theme",
+                         "label":  "Color Theme",
+                         "type":  "choice",
+                         "default":  "m_red",
+                         "options":  [
+                                         [
+                                             "m_red",
+                                             "M Red"
+                                         ],
+                                         [
+                                             "ice",
+                                             "Ice White"
+                                         ]
+                                     ]
+                     },
+                     {
+                         "key":  "mode",
+                         "label":  "Strobe Mode",
+                         "type":  "choice",
+                         "default":  "alternating",
+                         "options":  [
+                                         [
+                                             "alternating",
+                                             "Alternating"
+                                         ],
+                                         [
+                                             "double",
+                                             "Double Flash"
+                                         ],
+                                         [
+                                             "triple",
+                                             "Triple Flash"
+                                         ],
+                                         [
+                                             "rapid",
+                                             "Rapid Flash"
+                                         ],
+                                         [
+                                             "wave",
+                                             "Wave"
+                                         ],
+                                         [
+                                             "custom",
+                                             "Custom"
+                                         ]
+                                     ]
+                     },
+                     {
+                         "key":  "interval",
+                         "label":  "Flash Interval",
+                         "type":  "choice",
+                         "default":  "100",
+                         "options":  [
+                                         [
+                                             "100",
+                                             "100 ms"
+                                         ],
+                                         [
+                                             "200",
+                                             "200 ms"
+                                         ],
+                                         [
+                                             "300",
+                                             "300 ms"
+                                         ],
+                                         [
+                                             "400",
+                                             "400 ms"
+                                         ],
+                                         [
+                                             "500",
+                                             "500 ms"
+                                         ]
+                                     ]
+                     },
+                     {
+                         "key":  "language",
+                         "label":  "Language",
+                         "type":  "choice",
+                         "default":  "en",
+                         "options":  [
+                                         [
+                                             "en",
+                                             "English"
+                                         ],
+                                         [
+                                             "ru",
+                                             "Russian"
+                                         ]
+                                     ]
+                     },
+                     {
+                         "key":  "lighting",
+                         "label":  "Light Combination",
+                         "type":  "choice",
+                         "default":  "high",
+                         "options":  [
+                                         [
+                                             "high",
+                                             "High Beam"
+                                         ],
+                                         [
+                                             "low",
+                                             "Low Beam"
+                                         ],
+                                         [
+                                             "fog",
+                                             "Fog Lights"
+                                         ],
+                                         [
+                                             "high_fog",
+                                             "High + Fog"
+                                         ],
+                                         [
+                                             "low_fog",
+                                             "Low + Fog"
+                                         ],
+                                         [
+                                             "drl",
+                                             "Angel Eyes"
+                                         ],
+                                         [
+                                             "m_show",
+                                             "M Show"
+                                         ],
+                                         [
+                                             "full",
+                                             "Full Show"
+                                         ],
+                                         [
+                                             "custom",
+                                             "Custom"
+                                         ]
+                                     ]
+                     },
+                     {
+                         "key":  "high",
+                         "label":  "Custom: High Beam",
+                         "type":  "choice",
+                         "default":  "off",
+                         "options":  [
+                                         [
+                                             "off",
+                                             "OFF"
+                                         ],
+                                         [
+                                             "on",
+                                             "ON"
+                                         ]
+                                     ]
+                     },
+                     {
+                         "key":  "low",
+                         "label":  "Custom: Low Beam",
+                         "type":  "choice",
+                         "default":  "off",
+                         "options":  [
+                                         [
+                                             "off",
+                                             "OFF"
+                                         ],
+                                         [
+                                             "on",
+                                             "ON"
+                                         ]
+                                     ]
+                     },
+                     {
+                         "key":  "fog",
+                         "label":  "Custom: Fog Lights",
+                         "type":  "choice",
+                         "default":  "off",
+                         "options":  [
+                                         [
+                                             "off",
+                                             "OFF"
+                                         ],
+                                         [
+                                             "on",
+                                             "ON"
+                                         ]
+                                     ]
+                     },
+                     {
+                         "key":  "drl",
+                         "label":  "Custom: Daytime Lights",
+                         "type":  "choice",
+                         "default":  "off",
+                         "options":  [
+                                         [
+                                             "off",
+                                             "OFF"
+                                         ],
+                                         [
+                                             "on",
+                                             "ON"
+                                         ]
+                                     ]
+                     },
+                     {
+                         "key":  "turn",
+                         "label":  "Custom: Turn Signals",
+                         "type":  "choice",
+                         "default":  "off",
+                         "options":  [
+                                         [
+                                             "off",
+                                             "OFF"
+                                         ],
+                                         [
+                                             "on",
+                                             "ON"
+                                         ]
+                                     ]
+                     },
+                     {
+                         "key":  "position",
+                         "label":  "Custom: Position Lights",
+                         "type":  "choice",
+                         "default":  "off",
+                         "options":  [
+                                         [
+                                             "off",
+                                             "OFF"
+                                         ],
+                                         [
+                                             "on",
+                                             "ON"
+                                         ]
+                                     ]
+                     }
+                 ]
 }
