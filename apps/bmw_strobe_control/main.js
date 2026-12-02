@@ -2,6 +2,7 @@
 'use strict';
 
 const mgu = require('./kit/mgu');
+const Vehicle = require('./vehicle');
 
 const MODES = [
     'alternating',
@@ -79,6 +80,13 @@ mgu.run({
 
         let running = false;
         let startedAt = 0;
+        let vehiclePage = false;
+        let vehicle = null;
+        let scanBusy = false;
+        let scanGeneration = 0;
+        let scanStatus = 'idle';
+        let scanUnits = [];
+        let scanError = '';
 
         function mode() {
             const value = ctx.settings.get('mode');
@@ -119,7 +127,7 @@ mgu.run({
                 return;
             }
 
-            if (favoritesPage) return;
+            if (favoritesPage || vehiclePage) return;
             running = !running;
             startedAt = running ? Date.now() : 0;
         });
@@ -127,7 +135,7 @@ mgu.run({
         ctx.ui.onClick('BTN_STOP', stop);
 
         ctx.ui.onClick('BTN_LIGHTS', () => {
-            if (favoritesPage) return;
+            if (favoritesPage || vehiclePage) return;
             const index = PRESET_KEYS.indexOf(preset());
 
             ctx.settings.set(
@@ -158,6 +166,7 @@ mgu.run({
         ctx.ui.onVisible((name, visible) => {
             if (name === 'MAIN' && !visible) {
                 stop();
+                closeVehicle();
             }
         });
 
@@ -193,6 +202,7 @@ mgu.run({
         }
 
         function toggleFavorites() {
+            if (vehiclePage) return;
             stop();
             pendingDelete = false;
             favoritesPage = !favoritesPage;
@@ -291,7 +301,7 @@ mgu.run({
             cv.fillRect(91, 28, 18, 42, '#E52942');
 
             cv.text(
-                ru ? '?????????' : 'FAVORITES',
+                ru ? 'ИЗБРАННОЕ' : 'FAVORITES',
                 130, 60, 42, t.text,
                 {font: 'bold'}
             );
@@ -308,7 +318,7 @@ mgu.run({
 
             cv.text(
                 f ? (favoriteIndex + 1) + '. ' + f.name
-                  : (ru ? '??? ????????' : 'No presets'),
+                  : (ru ? 'Нет пресетов' : 'No presets'),
                 800, 160, 40, t.text,
                 {align: 'center', font: 'bold'}
             );
@@ -317,7 +327,7 @@ mgu.run({
                 f ? f.lights.join(' + ').toUpperCase()
                     + ' | ' + f.mode
                     + ' | ' + f.interval + ' ms'
-                  : (ru ? '????????? ??????????'
+                  : (ru ? 'Сохраните комбинацию'
                         : 'Save your current preset'),
                 800, 215, 28, t.dim,
                 {align: 'center'}
@@ -341,14 +351,14 @@ mgu.run({
             }
 
             button(
-                'prev', ru ? '?????' : 'PREVIOUS',
+                'prev', ru ? 'НАЗАД' : 'PREVIOUS',
                 40, 280, '#303B49',
                 () => moveFavorite(-1),
                 favorites.length > 1
             );
 
             button(
-                'save', ru ? '?????????' : 'SAVE',
+                'save', ru ? 'СОХРАНИТЬ' : 'SAVE',
                 555, 280, '#234735',
                 saveFavorite,
                 favorites.length < MAX_FAVORITES
@@ -356,14 +366,14 @@ mgu.run({
             );
 
             button(
-                'next', ru ? '?????' : 'NEXT',
+                'next', ru ? 'ДАЛЕЕ' : 'NEXT',
                 1070, 280, '#303B49',
                 () => moveFavorite(1),
                 favorites.length > 1
             );
 
             button(
-                'load', ru ? '?????????' : 'LOAD',
+                'load', ru ? 'ЗАГРУЗИТЬ' : 'LOAD',
                 40, 390, '#2457B5',
                 loadFavorite, !!f
             );
@@ -371,14 +381,14 @@ mgu.run({
             button(
                 'delete',
                 pendingDelete
-                    ? (ru ? '???????????' : 'CONFIRM')
-                    : (ru ? '???????' : 'DELETE'),
+                    ? (ru ? 'ПОДТВЕРДИТЬ' : 'CONFIRM')
+                    : (ru ? 'УДАЛИТЬ' : 'DELETE'),
                 555, 390, '#842D38',
                 deleteFavorite, !!f
             );
 
             button(
-                'back', ru ? '?????' : 'BACK',
+                'back', ru ? 'ВЫХОД' : 'BACK',
                 1070, 390, '#303B49',
                 toggleFavorites, true
             );
@@ -386,9 +396,217 @@ mgu.run({
             return ctx.ui.image('MAIN_GFX', cv);
         }
 
-        ctx.app.on('shutdown', stop);
+
+        // Read-only vehicle diagnostics
+
+        function openVehicle() {
+            stop();
+            favoritesPage = false;
+            vehiclePage = true;
+        }
+
+        function closeVehicle() {
+            vehiclePage = false;
+            scanGeneration++;
+
+            if (vehicle && scanBusy) {
+                vehicle.cancel();
+                scanStatus = 'cancelled';
+                scanUnits = [];
+            }
+        }
+
+        async function scanVehicle() {
+            if (!vehiclePage || scanBusy) return;
+
+            stop();
+            scanBusy = true;
+            scanStatus = 'scanning';
+            scanUnits = [];
+            scanError = '';
+
+            const generation = ++scanGeneration;
+
+            try {
+                if (!vehicle) {
+                    vehicle = new Vehicle(ctx);
+                    await vehicle.init();
+                }
+
+                if (generation !== scanGeneration) return;
+
+                if (!vehicle.link.ready ||
+                    !vehicle.link.available) {
+                    scanStatus = 'unavailable';
+                    return;
+                }
+
+                const units = await vehicle.scan();
+
+                if (generation !== scanGeneration) return;
+
+                scanUnits = Array.isArray(units) ? units : [];
+                scanStatus = vehicle.status;
+                scanError = vehicle.error || '';
+
+            } catch (e) {
+                if (generation === scanGeneration) {
+                    scanStatus = 'error';
+                    scanError = String(e.message || e);
+                    vehicle = null;
+                }
+            } finally {
+                scanBusy = false;
+            }
+        }
+
+        function drawVehicle() {
+            const t = ctx.theme();
+            const ru = ctx.settings.get('language') === 'ru';
+            const cv = ctx.canvas(1600, 520).clear(t.bg);
+
+            const tr = (en, rus) => ru ? rus : en;
+
+            const statuses = {
+                idle: tr('NOT CHECKED', '\u041d\u0415 \u041f\u0420\u041e\u0412\u0415\u0420\u0415\u041d\u041e'),
+                scanning: tr('SCANNING...', '\u0421\u041a\u0410\u041d\u0418\u0420\u041e\u0412\u0410\u041d\u0418\u0415...'),
+                connected: tr('ECU RESPONSE', '\u0415\u0421\u0422\u042c \u041e\u0422\u0412\u0415\u0422'),
+                unavailable: tr('UNAVAILABLE', '\u041d\u0415\u0414\u041e\u0421\u0422\u0423\u041f\u041d\u041e'),
+                no_response: tr('NO RESPONSE', '\u041d\u0415\u0422 \u041e\u0422\u0412\u0415\u0422\u0410'),
+                cancelled: tr('CANCELLED', '\u041e\u0422\u041c\u0415\u041d\u0415\u041d\u041e'),
+                error: tr('ERROR', '\u041e\u0428\u0418\u0411\u041a\u0410')
+            };
+
+            cv.fillRect(45, 28, 18, 42, '#79C9FF');
+            cv.fillRect(68, 28, 18, 42, '#2457B5');
+            cv.fillRect(91, 28, 18, 42, '#E52942');
+
+            cv.text(
+                tr('VEHICLE DIAGNOSTICS',
+                   '\u0414\u0418\u0410\u0413\u041d\u041e\u0421\u0422\u0418\u041a\u0410'),
+                130, 60, 42, t.text,
+                {font: 'bold'}
+            );
+
+            cv.text(
+                'TASU: ' + (statuses[scanStatus] || scanStatus),
+                1540, 60, 28,
+                scanStatus === 'connected' ? '#42C987' : t.dim,
+                {align: 'right'}
+            );
+
+            const modules = [
+                [0x10, 'BDC Gateway'],
+                [0x40, 'BDC Body'],
+                [0x43, 'FLM 1'],
+                [0x44, 'FLM 2']
+            ];
+
+            modules.forEach((entry, index) => {
+                const address = entry[0];
+                const unit = scanUnits.find(
+                    u => Number(u.address) === address
+                );
+
+                const y = 100 + index * 65;
+
+                cv.roundRect(
+                    40, y, 1520, 55, 10, '#242830'
+                );
+
+                cv.text(
+                    entry[1], 65, y + 36, 30, t.text,
+                    {font: 'bold'}
+                );
+
+                cv.text(
+                    '0x' + address.toString(16).toUpperCase(),
+                    650, y + 36, 26, t.dim
+                );
+
+                let label = 'NOT SCANNED';
+                let color = '#A0A6AF';
+
+                if (scanStatus === 'scanning') {
+                    label = 'WAITING';
+                } else if (unit && unit.sgbd) {
+                    label = 'ID: ' + unit.sgbd;
+                    color = '#42C987';
+                } else if (unit) {
+                    label = 'REPLIED / NO ID';
+                    color = '#E5B45A';
+                } else if (
+                    scanStatus === 'connected' ||
+                    scanStatus === 'no_response'
+                ) {
+                    label = 'NO RESPONSE';
+                } else if (scanStatus !== 'idle') {
+                    label = 'UNKNOWN';
+                }
+
+                cv.text(
+                    label, 1525, y + 36, 26, color,
+                    {align: 'right'}
+                );
+            });
+
+            cv.text(
+                'READ ONLY | ECU RESPONSES: ' + scanUnits.length,
+                45, 390, 24, t.dim
+            );
+
+            if (scanError) {
+                cv.text(
+                    scanError.slice(0, 70),
+                    1540, 390, 22, '#E52942',
+                    {align: 'right'}
+                );
+            }
+
+            cv.roundRect(
+                40, 415, 740, 80, 12,
+                scanBusy ? '#242830' : '#2457B5'
+            );
+
+            cv.text(
+                scanBusy ? 'PLEASE WAIT' : 'SCAN VEHICLE',
+                410, 465, 32, '#FFFFFF',
+                {align: 'center', font: 'bold'}
+            );
+
+            if (!scanBusy) {
+                cv.target(
+                    40, 415, 740, 80,
+                    scanVehicle, 'vehicle_scan', 12
+                );
+            }
+
+            cv.roundRect(
+                800, 415, 760, 80, 12, '#303B49'
+            );
+
+            cv.text(
+                tr('BACK', '\u041d\u0410\u0417\u0410\u0414'),
+                1180, 465, 32, '#FFFFFF',
+                {align: 'center', font: 'bold'}
+            );
+
+            cv.target(
+                800, 415, 760, 80,
+                closeVehicle, 'vehicle_back', 12
+            );
+
+            return ctx.ui.image('MAIN_GFX', cv);
+        }
+
+        ctx.app.on('shutdown', () => {
+            stop();
+            closeVehicle();
+        });
+
 
         ctx.loop('MAIN', 10, () => {
+            if (vehiclePage) return drawVehicle();
             if (favoritesPage) return drawFavorites();
 
             const t = ctx.theme();
@@ -434,6 +652,22 @@ mgu.run({
                 'ADVANCED LIGHTING',
                 130, 60, 42, t.text,
                 { font: 'bold' }
+            );
+
+            // Vehicle diagnostics button
+            cv.roundRect(
+                790, 20, 380, 65, 12, '#303B49'
+            );
+
+            cv.text(
+                ru ? '\u0410\u0412\u0422\u041e\u041c\u041e\u0411\u0418\u041b\u042c' : 'VEHICLE',
+                980, 61, 28, '#79C9FF',
+                {align: 'center', font: 'bold'}
+            );
+
+            cv.target(
+                790, 20, 380, 65,
+                openVehicle, 'vehicle_open', 12
             );
 
             // Status

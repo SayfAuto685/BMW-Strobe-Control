@@ -2,14 +2,25 @@
   "id": "bmw_strobe_control",
   "title": "BMW Strobe Control",
   "description": "BMW Strobe Control - Advanced Lighting Simulator",
-  "version": "1.4.2",
+  "version": "1.5.0",
   "vendor": "SayfAuto685",
   "loggingId": "STRB",
   "iconGlyph": "rpm",
   "mguHmi": [
     "ID7"
   ],
-  "signals": {},
+  "signals": {
+    "com.harman.infotainment.systemfunctions.tasu.tasu.InternalTasu": {
+      "_instances": "SystemFunctionsInternalTasuInst1",
+      "_methods": [
+        "sendTasuRequest"
+      ],
+      "_broadcasts": [
+        "sendTasuResponse"
+      ],
+      "_optional": "Vehicle detection"
+    }
+  },
   "screens": [
     {
       "name": "MAIN",

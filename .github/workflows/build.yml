@@ -8,6 +8,7 @@ on:
       - lighting-development
       - favorites-development
       - quick-lights-development
+      - vehicle-integration
   workflow_dispatch:
 
 permissions:
