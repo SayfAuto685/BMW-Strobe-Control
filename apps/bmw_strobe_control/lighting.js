@@ -333,3 +333,29 @@ Lighting.prototype.readBDC = async function() {
 
     return decodeOutputs(reply);
 };
+
+Lighting.prototype.readLightMode = async function() {
+    const unit = this.vehicle.units.find(
+        item => item.address === 0x40
+    );
+
+    if (!unit || unit.sgbd !== '0F2680') {
+        return null;
+    }
+
+    const link = this.vehicle.link;
+
+    if (!link.ready || !link.available) {
+        return null;
+    }
+
+    const { decodeLightMode } = require('./bdc_lighting');
+
+    const reply = await link.read(
+        0x40,
+        0xE3BB,
+        2000
+    );
+
+    return decodeLightMode(reply);
+};

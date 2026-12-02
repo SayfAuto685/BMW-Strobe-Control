@@ -50,3 +50,42 @@ function decodeOutputs(reply) {
 }
 
 module.exports = { decodeOutputs };
+
+function decodeLightMode(reply) {
+    if (!reply || reply.length < 13) return null;
+
+    if (
+        reply[0] !== 0x62 ||
+        reply[1] !== 0xE3 ||
+        reply[2] !== 0xBB
+    ) return null;
+
+    const data = Array.from(reply).slice(3);
+
+    const modes = [
+        'MANUAL',
+        'AUTO',
+        'POSITION',
+        'OFF',
+        'PARK_LEFT',
+        'PARK_RIGHT'
+    ];
+
+    const active = [];
+
+    for (let i = 0; i < 6; i++) {
+        if (data[i] !== 0 && data[i] !== 1) {
+            return 'UNKNOWN';
+        }
+
+        if (data[i] === 1) {
+            active.push(modes[i]);
+        }
+    }
+
+    return active.length === 1
+        ? active[0]
+        : 'UNKNOWN';
+}
+
+module.exports.decodeLightMode = decodeLightMode;
