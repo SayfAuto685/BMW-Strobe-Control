@@ -1,4 +1,3 @@
-
 name: BMW Strobe Control - Validation
 
 on:
@@ -9,7 +8,8 @@ on:
       - favorites-development
       - quick-lights-development
       - vehicle-integration
-      - lighting-detection, lighting-control-development
+      - lighting-detection
+      - lighting-control-development
   workflow_dispatch:
 
 permissions:
@@ -40,7 +40,12 @@ jobs:
         run: python -m json.tool apps/bmw_strobe_control/app.json
 
       - name: Check JavaScript
-        run: node --check apps/bmw_strobe_control/main.js
+        run: |
+          node --check apps/bmw_strobe_control/main.js
+          node --check apps/bmw_strobe_control/lighting.js
+          node --check apps/bmw_strobe_control/lighting_control.js
+          node --check apps/bmw_strobe_control/flm02_adapter.js
+          node --check apps/bmw_strobe_control/flm02_channels.js
 
       - name: Preview build
         run: python kit/tools/build.py --language en --preview-only bmw_strobe_control
