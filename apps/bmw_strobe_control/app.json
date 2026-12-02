@@ -2,7 +2,7 @@
   "id": "bmw_strobe_control",
   "title": "BMW Strobe Control",
   "description": "BMW Strobe Control - Visual Simulator",
-  "version": "1.2.1",
+  "version": "1.2.2",
   "vendor": "SayfAuto685",
   "loggingId": "STRB",
   "iconGlyph": "rpm",
@@ -84,8 +84,12 @@
       "key": "interval",
       "label": "Flash Interval",
       "type": "choice",
-      "default": "200",
+      "default": "100",
       "options": [
+        [
+          "100",
+          "100 ms"
+        ],
         [
           "200",
           "200 ms"

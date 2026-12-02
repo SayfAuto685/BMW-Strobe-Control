@@ -12,7 +12,7 @@ const MODES = [
     'custom'
 ];
 
-const INTERVALS = ['200', '300', '400', '500'];
+const INTERVALS = ['100', '200', '300', '400', '500'];
 
 const PATTERNS = {
     alternating: [1, 0, 2, 0],
