@@ -1,12 +1,16 @@
 'use strict';
 
+const STATES = require('./control_states');
+
 class FLM02Adapter {
     constructor(ctx) {
         this.ctx = ctx;
         this.connected = false;
         this.simulation = true;
+        this.status = STATES.IDLE;
         this.modules = [];
         this.active = false;
+        this.status = STATES.IDLE;
         this.activationTimer = null;
     }
 
@@ -34,6 +38,7 @@ class FLM02Adapter {
         if (this.active) return false;
 
         this.active = true;
+        this.status = STATES.SIMULATION;
         this.ctx.log.info('FLM02: simulated activation');
 
         this.activationTimer = setTimeout(() => {
@@ -50,6 +55,7 @@ class FLM02Adapter {
         }
 
         this.active = false;
+        this.status = STATES.IDLE;
     }
 
     stop() {
@@ -61,6 +67,7 @@ class FLM02Adapter {
     getStatus() {
         return {
             connected: this.connected,
+            status: this.status,
             simulation: this.simulation,
             active: this.active,
             modules: this.modules
