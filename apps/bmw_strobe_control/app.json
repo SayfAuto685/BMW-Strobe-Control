@@ -2,7 +2,7 @@
     "id":  "bmw_strobe_control",
     "title":  "BMW Strobe Control",
     "description":  "BMW Strobe Control - Advanced Lighting Simulator",
-    "version": "1.5.2",
+    "version":  "1.5.3",
     "vendor":  "SayfAuto685",
     "loggingId":  "STRB",
     "iconGlyph":  "rpm",

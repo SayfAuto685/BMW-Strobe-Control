@@ -46,6 +46,7 @@ jobs:
           node --check apps/bmw_strobe_control/lighting_control.js
           node --check apps/bmw_strobe_control/flm02_adapter.js
           node --check apps/bmw_strobe_control/flm02_channels.js
+          node --check apps/bmw_strobe_control/bdc_lighting.js
 
       - name: Preview build
         run: python kit/tools/build.py --language en --preview-only bmw_strobe_control
