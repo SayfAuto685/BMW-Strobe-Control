@@ -9,7 +9,7 @@ on:
       - favorites-development
       - quick-lights-development
       - vehicle-integration
-      - lighting-detection
+      - lighting-detection, lighting-control-development
   workflow_dispatch:
 
 permissions:
